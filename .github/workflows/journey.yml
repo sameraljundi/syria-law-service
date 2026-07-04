@@ -1,0 +1,129 @@
+name: Query Journey
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  journey:
+    runs-on: ubuntu-latest
+    timeout-minutes: 720
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Start stack
+        env:
+          JOURNEY_UI_TEST: "1"
+          COMPOSE_FILE: docker-compose.yml
+        run: |
+          docker compose up -d postgres qdrant orchestrator
+          docker compose run --rm db-migrate
+
+      - name: Ingest legislation vectors
+        run: |
+          docker compose --profile ingest run --rm ingestion \
+            python /app/ingestion/etl_pipeline.py --incremental
+
+      - name: Sync Postgres law catalog
+        run: |
+          docker compose --profile ingest run --rm ingestion \
+            python /app/ingestion/sync_laws_to_pg.py --incremental
+
+      - name: Wait for orchestrator
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:8010/health; then exit 0; fi
+            sleep 5
+          done
+          echo "orchestrator not ready" >&2
+          docker compose logs orchestrator
+          exit 1
+
+      - name: Install test dependencies
+        run: pip install httpx
+
+      - name: Schema config unit tests
+        run: PYTHONPATH=backend python3 tests/test_schema_config.py
+
+      - name: Validate manifest schema roles
+        run: python3 ingestion/etl_pipeline.py --validate-schema
+
+      - name: Run query journey tests (API path)
+        env:
+          ORCHESTRATOR_URL: http://localhost:8010
+          QDRANT_URL: http://localhost:6333
+          QUERY_JOURNEY_TIMEOUT: "300"
+        run: python3 tests/test_query_journey.py
+
+      - name: Check API pass rate and p95 latency
+        run: python3 scripts/check_journey_p95.py test_results.json
+
+      - name: Check API refinement journey rules
+        run: python3 scripts/check_journey_refinement.py test_results.json
+
+      - name: Upload API journey report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test_results
+          path: test_results.json
+
+      - name: Start frontend
+        env:
+          COMPOSE_FILE: docker-compose.yml
+        run: docker compose up -d frontend
+
+      - name: Wait for frontend
+        run: |
+          for i in $(seq 1 60); do
+            if curl -sf http://localhost:5173/en; then exit 0; fi
+            sleep 5
+          done
+          echo "frontend not ready" >&2
+          docker compose logs frontend
+          exit 1
+
+      - name: Export journey cases
+        run: python3 scripts/export_journey_cases.py
+
+      - name: Install Playwright
+        working-directory: frontend
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+
+      - name: Run browser journey (Playwright)
+        working-directory: frontend
+        env:
+          QUERY_JOURNEY_TIMEOUT: "300"
+          PLAYWRIGHT_BASE_URL: http://localhost:5173
+        run: npm run test:e2e
+
+      - name: Validate frontend journey report
+        run: python3 scripts/validate_frontend_report.py frontend/e2e/captures -o frontend_test_results.json
+
+      - name: Check browser pass rate and p95 latency
+        run: python3 scripts/check_journey_p95.py frontend_test_results.json
+
+      - name: Check browser refinement journey rules
+        run: python3 scripts/check_journey_refinement.py frontend_test_results.json
+
+      - name: TMB Tier 0 (offline labels + agent eval)
+        run: PYTHONPATH=backend python3 scripts/tmb_loop.py --tier 0
+
+      - name: Upload frontend journey report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend_test_results
+          path: frontend_test_results.json
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: frontend/e2e/playwright-report/
+          if-no-files-found: ignore

@@ -1,0 +1,775 @@
+{
+  "description": "Priority laws for full English body translation and re-ingest in the taxation domain",
+  "sources": {
+    "syria_law_taxation_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+    "syria_law_investment_pdf": "data/syria_law/legislation/Investment Laws | SYRIA.LAW.pdf",
+    "thematic_pack": "TAXATION_LAW in data/thematic/packs.json",
+    "manifest": "data/legislation_master.json"
+  },
+  "syria_law_taxation_pdf_laws": [
+    {
+      "reference": "Law 24/2003",
+      "title_en": "Income Tax Law"
+    },
+    {
+      "reference": "Law 25/2003",
+      "title_en": "Tax Evasion Law"
+    },
+    {
+      "reference": "Law 17/2021",
+      "title_en": "Real Estate Fees Law"
+    },
+    {
+      "reference": "Law 15/2021",
+      "title_en": "Real Estate Sales Tax Law"
+    },
+    {
+      "reference": "Legislative Decree 53/2006",
+      "title_en": "Property Income Tax Law"
+    },
+    {
+      "reference": "Law 38/2006",
+      "title_en": "Customs Law"
+    },
+    {
+      "reference": "Law 1/1980",
+      "title_en": "Import Tariffs Law"
+    },
+    {
+      "reference": "Legislative Decree 11/2015",
+      "title_en": "Consumption Tax Law"
+    },
+    {
+      "reference": "Legislative Decree 56/2004",
+      "title_en": "Inheritance Tax Law"
+    },
+    {
+      "reference": "Legislative Decree 44/2005",
+      "title_en": "Stamp Duty Law"
+    }
+  ],
+  "stats": {
+    "pdf_core_tax_laws": 10,
+    "manifest_domain_tax_total": 117,
+    "priority_tier1": 5,
+    "priority_tier2": 6,
+    "priority_tier3_amendments": 18,
+    "all_need_full_body_translation": true
+  },
+  "priority_laws": [
+    {
+      "tier": 1,
+      "canonical_id": "SYR_LAW_24_2003_INCOME_TAX",
+      "law_reference": "Law 24/2003",
+      "subtopic_en": "Income Tax Law",
+      "title_ar": "القانون 24 لعام 2003 قانون ضريبة الدخل",
+      "title_en": "Income Tax Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Core — income tax (10–28% brackets, payroll 5–22%)",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2003/5386_القانون 24 لعام 2003 قانون ضريبة الدخل.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2003/5386_القانون 24 لعام 2003 قانون ضريبة الدخل.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_DECREE_85_1949",
+        "SYR_LAW_24_2003_INCOME_TAX",
+        "SYR_LAW_24_2003_INCOME_TAX",
+        "SYR_DECREE_60_2004",
+        "SYR_LAW_60_2004",
+        "SYR_DECREE_42_2011",
+        "SYR_LAW_24_2003_INCOME_TAX",
+        "SYR_DECREE_41_2005",
+        "SYR_LAW_41_2005"
+      ]
+    },
+    {
+      "tier": 1,
+      "canonical_id": "SYR_LAW_25_2003_TAX_EVASION",
+      "law_reference": "Law 25/2003",
+      "subtopic_en": "Tax Evasion Law",
+      "title_ar": "القانون 25 لعام 2003 قانون مكافحة التهرب الضريبي",
+      "title_en": "Tax Evasion Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Core — anti-evasion penalties (CAT 25 retrieval anchor)",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2003/5385_القانون 25 لعام 2003 قانون مكافحة التهرب الضريبي.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2003/5385_القانون 25 لعام 2003 قانون مكافحة التهرب الضريبي.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 1,
+      "canonical_id": "SYR_LAW_38_2006_CUSTOMS",
+      "law_reference": "Law 38/2006",
+      "subtopic_en": "Customs Law",
+      "title_ar": "القانون 38 لعام 2006 قانون الجمارك",
+      "title_en": "Customs Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Core — customs duties 1–30%",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/5018_القانون 38 لعام 2006 قانون الجمارك.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/5018_القانون 38 لعام 2006 قانون الجمارك.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 1,
+      "canonical_id": "SYR_DECREE_11_2015_CONSUMPTION_TAX",
+      "law_reference": "Legislative Decree 11/2015",
+      "subtopic_en": "Consumption Tax Law",
+      "title_ar": "المرسوم التشريعي 11 لعام 2015 فرض رسم الإنفاق الاستهلاكي",
+      "title_en": "Consumption Tax Law",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Core — consumption/excise tax (no formal VAT)",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2015/14018_المرسوم التشريعي 11 لعام 2015 فرض رسم الإنفاق الاستهلاكي.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2015/14018_المرسوم التشريعي 11 لعام 2015 فرض رسم الإنفاق الاستهلاكي.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_DECREE_61_2004",
+        "SYR_LAW_61_2004"
+      ]
+    },
+    {
+      "tier": 1,
+      "canonical_id": "SYR_LAW_18_2021",
+      "law_reference": "Law 18/2021",
+      "subtopic_en": "Investment Law (tax exemptions)",
+      "title_ar": "قانون الاستثمار",
+      "title_en": "Investment Law",
+      "status": "in_force",
+      "domain": "investment",
+      "priority_note": "Core — investment tax holidays & exemptions (Investment Laws PDF)",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 52,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/The_Syrian Investment_Law_No_18_ar",
+        "en_pdf": "data/raw/The_Syrian Investment_Law_No_18_en"
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/The_Syrian Investment_Law_No_18_ar",
+      "syria_law_pdf": "data/syria_law/legislation/Investment Laws | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_LAW_18_2021",
+        "SYR_DECREE_8_2007_INVESTMENT",
+        "SYR_LAW_8_2007_TRADEMARK"
+      ]
+    },
+    {
+      "tier": 2,
+      "canonical_id": "SYR_LAW_15_2021_REAL_ESTATE_SALES_TAX",
+      "law_reference": "Law 15/2021",
+      "subtopic_en": "Real Estate Sales Tax Law",
+      "title_ar": "قانون ضريبة المبيعات العقارية",
+      "title_en": "Real Estate Sales Tax Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Secondary — real estate sales tax",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 24,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Tax_Law_for_Property_Sales_2021_ar",
+        "en_pdf": "data/raw/taxation-law_en"
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Tax_Law_for_Property_Sales_2021_ar",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_DECREE_41_2005",
+        "SYR_LAW_41_2005",
+        "SYR_DECREE_52_2006",
+        "SYR_LAW_52_2006",
+        "SYR_DECREE_41_2005",
+        "SYR_LAW_41_2005"
+      ]
+    },
+    {
+      "tier": 2,
+      "canonical_id": "SYR_LAW_17_2021_REAL_ESTATE_FEES",
+      "law_reference": "Law 17/2021",
+      "subtopic_en": "Real Estate Fees Law",
+      "title_ar": "قانون رسوم العقارات",
+      "title_en": "Real Estate Fees Law",
+      "status": "in_force",
+      "domain": "general",
+      "priority_note": "Secondary — registration fees",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": false,
+        "ar_pdf": null,
+        "en_pdf": "data/raw/taxation-law_en"
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_LAW_17_2021_REAL_ESTATE_FEES",
+        "SYR_LAW_429_1948_REAL_ESTATE_FEES"
+      ]
+    },
+    {
+      "tier": 2,
+      "canonical_id": "SYR_DECREE_53_2006",
+      "law_reference": "Legislative Decree 53/2006",
+      "subtopic_en": "Property Income Tax Law",
+      "title_ar": "المرسوم التشريعي 53 لعام 2006 قانون ضريبة ريع العقارات والعرصات",
+      "title_en": "Property Income Tax Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Secondary — property rental income tax 14–60%",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 44,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4992_المرسوم التشريعي 53 لعام 2006 قانون ضريبة ريع العقارات والعرصات.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4992_المرسوم التشريعي 53 لعام 2006 قانون ضريبة ريع العقارات والعرصات.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_DECREE_15_2013",
+        "SYR_LAW_15_2013"
+      ]
+    },
+    {
+      "tier": 2,
+      "canonical_id": "SYR_LAW_1_1980",
+      "law_reference": "Law 1/1980",
+      "subtopic_en": "Import Tariffs Law",
+      "title_ar": "القانون 1 لعام 1980 الضريبة الموحدة على البضائع المستوردة",
+      "title_en": "Import Tariffs Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Secondary — unified import tariff",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 10,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/1980/16387_القانون 1 لعام 1980 الضريبة الموحدة على البضائع المستوردة.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/1980/16387_القانون 1 لعام 1980 الضريبة الموحدة على البضائع المستوردة.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 2,
+      "canonical_id": "SYR_DECREE_56_2004_INHERITANCE_TAX",
+      "law_reference": "Legislative Decree 56/2004",
+      "subtopic_en": "Inheritance Tax Law",
+      "title_ar": "المرسوم التشريعي 56 لعام 2004 المتعلق برسم الانتقال على التركات والوصايا والهبات",
+      "title_en": "Inheritance Tax Law",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Secondary — inheritance/gift tax",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/16523_المرسوم التشريعي 56 لعام 2004 المتعلق برسم الانتقال على التركات والوصايا والهبات.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/16523_المرسوم التشريعي 56 لعام 2004 المتعلق برسم الانتقال على التركات والوصايا والهبات.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 2,
+      "canonical_id": "SYR_DECREE_44_2005_STAMP_DUTY",
+      "law_reference": "Legislative Decree 44/2005",
+      "subtopic_en": "Stamp Duty Law",
+      "title_ar": "المرسوم التشريعي 44 لعام 2005 فرض رسم الطابع",
+      "title_en": "Stamp Duty Law",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Secondary — stamp duty 0.4–0.7%",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/16111_المرسوم التشريعي 44 لعام 2005 فرض رسم الطابع.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/16111_المرسوم التشريعي 44 لعام 2005 فرض رسم الطابع.pdf",
+      "syria_law_pdf": "data/syria_law/legislation/Taxation Law | SYRIA.LAW.pdf",
+      "related_amendment_canonical_ids": [
+        "SYR_DECISION_44_2005",
+        "SYR_DECREE_44_2005_STAMP_DUTY",
+        "SYR_DECREE_49_2006",
+        "SYR_LAW_49_2006"
+      ]
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECISION_44_2005",
+      "law_reference": "Law 44/2005",
+      "subtopic_en": "Executive Instructions for the Provisions of Legislative Decree No. 44/2005 Concerning the Representation of Financial Stamps",
+      "title_ar": "التعليمات التنفيذية لأحكام المرسوم التشريعي 44 لعام 2005 المتعلق برسم الطابع المالي",
+      "title_en": "Executive Instructions for the Provisions of Legislative Decree No. 44/2005 Concerning the Representation of Financial Stamps",
+      "status": "in_force",
+      "domain": "general",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 38,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/16559_التعليمات التنفيذية لأحكام المرسوم التشريعي 44 لعام 2005 المتعلق برسم الطابع المالي.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/16559_التعليمات التنفيذية لأحكام المرسوم التشريعي 44 لعام 2005 المتعلق برسم الطابع المالي.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_15_2013",
+      "law_reference": "Law 15/2013",
+      "subtopic_en": "Legislative Decree No. 15 of 2013 Establishing the Ministry of Social Affairs and the Ministry of Labour",
+      "title_ar": "المرسوم التشريعي 15 لعام 2013 إحداث وزارة الشؤون الاجتماعية و وزارة العمل",
+      "title_en": "Legislative Decree No. 15 of 2013 Establishing the Ministry of Social Affairs and the Ministry of Labour",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 9,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2013/16039_المرسوم التشريعي 15 لعام 2013 إحداث وزارة الشؤون الاجتماعية و وزارة العمل.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2013/16039_المرسوم التشريعي 15 لعام 2013 إحداث وزارة الشؤون الاجتماعية و وزارة العمل.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_41_2005",
+      "law_reference": "Law 41/2005",
+      "subtopic_en": "Legislative Decree No. 41 of 2005 Amending Legislative Decree No. 61 of 2004 on the Law Regulating Consumer Spending",
+      "title_ar": "المرسوم التشريعي 41 لعام 2005 تعديل المرسوم التشريعي 61 لعام 2004 قانون رسم الإنفاق الاستهلاكي",
+      "title_en": "Legislative Decree No. 41 of 2005 Amending Legislative Decree No. 61 of 2004 on the Law Regulating Consumer Spending",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 11,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/16276_المرسوم التشريعي 41 لعام 2005 تعديل المرسوم التشريعي 61 لعام 2004 قانون رسم الإنفاق الاستهلاكي.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/16276_المرسوم التشريعي 41 لعام 2005 تعديل المرسوم التشريعي 61 لعام 2004 قانون رسم الإنفاق الاستهلاكي.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_42_2011",
+      "law_reference": "Law 42/2011",
+      "subtopic_en": "Legislative Decree No. 42 of 2011 Amending Law No. 24 of 2003 on Tax Rate",
+      "title_ar": "المرسوم التشريعي 42 لعام 2011 تعديل القانون 24 لعام 2003 حول معدل الضريبة",
+      "title_en": "Legislative Decree No. 42 of 2011 Amending Law No. 24 of 2003 on Tax Rate",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 4,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2011/4459_المرسوم التشريعي 42 لعام 2011 تعديل القانون 24 لعام 2003 حول معدل الضريبة.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2011/4459_المرسوم التشريعي 42 لعام 2011 تعديل القانون 24 لعام 2003 حول معدل الضريبة.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_49_2006",
+      "law_reference": "Law 49/2006",
+      "subtopic_en": "Legislative Decree No. 49 of 2006 Amending Legislative Decree No. 44 Concerning Stamp Markings",
+      "title_ar": "المرسوم التشريعي 49 لعام 2006 المتضمن تعديل المرسوم التشريعي 44 المتعلق برسم الطابع",
+      "title_en": "Legislative Decree No. 49 of 2006 Amending Legislative Decree No. 44 Concerning Stamp Markings",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 3,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4996_المرسوم التشريعي 49 لعام 2006 المتضمن تعديل المرسوم التشريعي 44 المتعلق برسم الطابع.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4996_المرسوم التشريعي 49 لعام 2006 المتضمن تعديل المرسوم التشريعي 44 المتعلق برسم الطابع.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_52_2006",
+      "law_reference": "Law 52/2006",
+      "subtopic_en": "Legislative Decree No. 52 of 2006 Amending Law No. 41 of 2005 on Real Estate Trade Tax",
+      "title_ar": "المرسوم التشريعي 52 لعام 2006 تعديل القانون 41 لعام 2005 قانون ضريبة البيوع العقارية",
+      "title_en": "Legislative Decree No. 52 of 2006 Amending Law No. 41 of 2005 on Real Estate Trade Tax",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 8,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4993_المرسوم التشريعي 52 لعام 2006 تعديل القانون 41 لعام 2005 قانون ضريبة البيوع العقارية.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4993_المرسوم التشريعي 52 لعام 2006 تعديل القانون 41 لعام 2005 قانون ضريبة البيوع العقارية.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_60_2004",
+      "law_reference": "Law 60/2004",
+      "subtopic_en": "Legislative Decree No. 60 of 2004 Abolishing the Expatriation Fee",
+      "title_ar": "المرسوم التشريعي 60 لعام 2004 المتعلق بإلغاء رسم الاغتراب",
+      "title_en": "Legislative Decree No. 60 of 2004 Abolishing the Expatriation Fee",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 5,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/16300_المرسوم التشريعي 60 لعام 2004 المتعلق بإلغاء رسم الاغتراب.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/16300_المرسوم التشريعي 60 لعام 2004 المتعلق بإلغاء رسم الاغتراب.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_61_2004",
+      "law_reference": "Law 61/2004",
+      "subtopic_en": "Legislative Decree No. 61 of 2004: Imposition of Value-Added Tax on Consumption Expenditure",
+      "title_ar": "المرسوم التشريعي 61 لعام 2004 فرض رسم على الإنفاق الاستهلاكي",
+      "title_en": "Legislative Decree No. 61 of 2004: Imposition of Value-Added Tax on Consumption Expenditure",
+      "status": "repealed",
+      "domain": "administrative",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 0,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/5271_المرسوم التشريعي 61 لعام 2004 فرض رسم على الإنفاق الاستهلاكي.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/5271_المرسوم التشريعي 61 لعام 2004 فرض رسم على الإنفاق الاستهلاكي.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_85_1949",
+      "law_reference": "Law 85/1949",
+      "subtopic_en": "Legislative Decree No. 85 of 1949, Income Tax Provisions",
+      "title_ar": "المرسوم التشريعي 85 لعام 1949 أحكام ضريبة الدخل",
+      "title_en": "Legislative Decree No. 85 of 1949, Income Tax Provisions",
+      "status": "repealed",
+      "domain": "tax",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 0,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/1940/12161_المرسوم التشريعي 85 لعام 1949 أحكام ضريبة الدخل.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/1940/12161_المرسوم التشريعي 85 لعام 1949 أحكام ضريبة الدخل.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_DECREE_8_2007_INVESTMENT",
+      "law_reference": "Law 8/2007",
+      "subtopic_en": "Investment Law (former, Legislative Decree 8/2007)",
+      "title_ar": "المرسوم التشريعي 8 لعام 2007 قانون الاستثمار",
+      "title_en": "Investment Law (former, Legislative Decree 8/2007)",
+      "status": "in_force",
+      "domain": "investment",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2007/4949_المرسوم التشريعي 8 لعام 2007 قانون الاستثمار.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2007/4949_المرسوم التشريعي 8 لعام 2007 قانون الاستثمار.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_15_2013",
+      "law_reference": "Law 15/2013",
+      "subtopic_en": "Law No. 15 of 2013 on Real Estate and Property Tax",
+      "title_ar": "القانون 15 لعام 2013 ضريبة ريع العقارات والعرصات",
+      "title_en": "Law No. 15 of 2013 on Real Estate and Property Tax",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 4,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2013/4269_القانون 15 لعام 2013 ضريبة ريع العقارات والعرصات.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2013/4269_القانون 15 لعام 2013 ضريبة ريع العقارات والعرصات.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_41_2005",
+      "law_reference": "Law 41/2005",
+      "subtopic_en": "Law No. 41 of the Year 2005 on Property Sales Tax",
+      "title_ar": "القانون 41 لعام 2005 قانون ضريبة البيوع العقارية",
+      "title_en": "Law No. 41 of the Year 2005 on Property Sales Tax",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 14,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/5081_القانون 41 لعام 2005 قانون ضريبة البيوع العقارية.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2005/5081_القانون 41 لعام 2005 قانون ضريبة البيوع العقارية.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_429_1948_REAL_ESTATE_FEES",
+      "law_reference": "Law 429/1948",
+      "subtopic_en": "Real Estate Fees Law (former, Law 429/1948)",
+      "title_ar": "القانون 429 لعام 1948 تحديد رسوم المعاملات العقارية",
+      "title_en": "Real Estate Fees Law (former, Law 429/1948)",
+      "status": "in_force",
+      "domain": "administrative",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/1940/12286_القانون 429 لعام 1948 تحديد رسوم المعاملات العقارية.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/1940/12286_القانون 429 لعام 1948 تحديد رسوم المعاملات العقارية.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_49_2006",
+      "law_reference": "Law 49/2006",
+      "subtopic_en": "Legislative Decree No. 49 of 2006: Ratification of the Amended Protocol to Article 67 of the Agreement on Judicial Cooperation in Civil, Commercial, Penal and Personal Status Matters, Extradition and Transfer of Convicts Imprisoned for Crimes Involving Deprivation of Liberty, and Succession between Syria and Iran",
+      "title_ar": "القانون 49 لعام 2006 تصديق البروتوكول المعدل للمادة 67 من اتفاقية التعاون القضائي في المواد المدنية والتجارية والجزائية والأحوال الشخصية وتسليم المجرمين ونقل المحكومين بعقوبات سالبة للحرية وتصفية التركات بين سورية وإيران",
+      "title_en": "Legislative Decree No. 49 of 2006: Ratification of the Amended Protocol to Article 67 of the Agreement on Judicial Cooperation in Civil, Commercial, Penal and Personal Status Matters, Extradition and Transfer of Convicts Imprisoned for Crimes Involving Deprivation of Liberty, and Succession between Syria and Iran",
+      "status": "in_force",
+      "domain": "general",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 3,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4981_القانون 49 لعام 2006 تصديق البروتوكول المعدل للمادة 67 من اتفاقية التعاون القضائي في المواد المدنية والتجارية والجزائية والأحوال الشخصية وتسليم المجرمين ونقل ال.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4981_القانون 49 لعام 2006 تصديق البروتوكول المعدل للمادة 67 من اتفاقية التعاون القضائي في المواد المدنية والتجارية والجزائية والأحوال الشخصية وتسليم المجرمين ونقل ال.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_52_2006",
+      "law_reference": "Law 52/2006",
+      "subtopic_en": "Legislative Decree No. 52 of 2006: General State Budget Appropriations for the Fiscal Year 2007",
+      "title_ar": "القانون 52 لعام 2006 اعتمادات الموازنة العامة للدولة للسنة المالية 2007",
+      "title_en": "Legislative Decree No. 52 of 2006: General State Budget Appropriations for the Fiscal Year 2007",
+      "status": "in_force",
+      "domain": "general",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 2,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4976_القانون 52 لعام 2006 اعتمادات الموازنة العامة للدولة للسنة المالية 2007.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2006/4976_القانون 52 لعام 2006 اعتمادات الموازنة العامة للدولة للسنة المالية 2007.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_60_2004",
+      "law_reference": "Law 60/2004",
+      "subtopic_en": "Law No. 60 of 2004 Concerning Income Tax on Contracts, Construction and Service Works Executed with Public Sector Entities and Syrian Joint Stock Companies or Foreign Companies",
+      "title_ar": "القانون 60 لعام 2004 حول ضريبة الدخل عن أعمال التعهدات والمقاولات والخدمات والتوريدات المنفذة مع جهات القطاع العام والمشترك والتعاوني السورية والشركات الأجنبية أو لصالحها",
+      "title_en": "Law No. 60 of 2004 Concerning Income Tax on Contracts, Construction and Service Works Executed with Public Sector Entities and Syrian Joint Stock Companies or Foreign Companies",
+      "status": "in_force",
+      "domain": "tax",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 8,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/5230_القانون 60 لعام 2004 حول ضريبة الدخل عن أعمال التعهدات والمقاولات والخدمات والتوريدات المنفذة مع جهات القطاع العام والمشترك والتعاوني السورية والشركات الأجنبية .pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/5230_القانون 60 لعام 2004 حول ضريبة الدخل عن أعمال التعهدات والمقاولات والخدمات والتوريدات المنفذة مع جهات القطاع العام والمشترك والتعاوني السورية والشركات الأجنبية .pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_61_2004",
+      "law_reference": "Law 61/2004",
+      "subtopic_en": "Legislative Decree No. 61 of 2004 Amending Certain Land Distribution Decrees",
+      "title_ar": "القانون 61 لعام 2004 تعديل بعض مراسيم توزيع الدولة للأراضي",
+      "title_en": "Legislative Decree No. 61 of 2004 Amending Certain Land Distribution Decrees",
+      "status": "in_force",
+      "domain": "commercial",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": false,
+        "body_en": false,
+        "article_keys": 4,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/16706_القانون 61 لعام 2004 تعديل بعض مراسيم توزيع الدولة للأراضي.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2004/16706_القانون 61 لعام 2004 تعديل بعض مراسيم توزيع الدولة للأراضي.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    },
+    {
+      "tier": 3,
+      "canonical_id": "SYR_LAW_8_2007_TRADEMARK",
+      "law_reference": "Law 8/2007",
+      "subtopic_en": "Trademark Law",
+      "title_ar": "القانون 8 لعام 2007 قانون العلامات الفارقة والمؤشرات الجغرافية والرسوم والنماذج الصناعية المنافسة غير المشروعة",
+      "title_en": "Trademark Law",
+      "status": "in_force",
+      "domain": "commercial",
+      "priority_note": "Amendment — referenced by income tax stack",
+      "coverage": {
+        "metadata_en": true,
+        "body_en": false,
+        "article_keys": 1,
+        "has_ar_pdf": true,
+        "ar_pdf": "data/raw/Syria_law_Parlimant_1920-2024_ar/2007/4933_القانون 8 لعام 2007 قانون العلامات الفارقة والمؤشرات الجغرافية والرسوم والنماذج الصناعية المنافسة غير المشروعة.pdf",
+        "en_pdf": null
+      },
+      "needs_full_body_translation": true,
+      "translation_source_ar": "data/raw/Syria_law_Parlimant_1920-2024_ar/2007/4933_القانون 8 لعام 2007 قانون العلامات الفارقة والمؤشرات الجغرافية والرسوم والنماذج الصناعية المنافسة غير المشروعة.pdf",
+      "syria_law_pdf": null,
+      "related_amendment_canonical_ids": []
+    }
+  ],
+  "workflow": {
+    "translate": [
+      "Use files.ar parliament PDF per law (manifest.files.ar) as Arabic source",
+      "Write articles[].text_english or sidecar EN JSON per ingestion convention",
+      "Run data/translate_legislation_manifest.py for title/summary/keywords if needed"
+    ],
+    "ingest": [
+      "docker compose --profile ingest run --rm ingestion python /app/ingestion/etl_pipeline.py --incremental",
+      "docker compose --profile ingest run --rm ingestion python /app/ingestion/sync_laws_to_pg.py --incremental",
+      "scripts/validate_retrieval_ids.py && QUERY_JOURNEY_TIMEOUT=300 python3 tests/test_query_journey.py (CAT 10/25 tax cases)"
+    ]
+  }
+}

@@ -1,0 +1,35 @@
+# Refinement loop intent budgets — env vars override YAML values
+version: "1.0"
+
+amended_query_patterns:
+  - amended
+  - repealed
+  - in force
+  - superseded
+  - معدل
+  - ملغى
+  - نافذ
+  - ساري
+  - الوضع الحالي
+
+intents:
+  LEGAL_ANALYSIS:
+    max_rounds: 3
+    latency_budget_ms: 60000
+    min_confidence_exit: medium
+  COMPLIANCE_CHECK:
+    max_rounds: 3
+    latency_budget_ms: 60000
+    min_confidence_exit: medium
+  LAW_LOOKUP:
+    max_rounds: 2
+    latency_budget_ms: 45000
+    min_confidence_exit: medium
+
+light_profile:
+  max_rounds: 1
+  latency_budget_ms: 15000
+
+default:
+  max_rounds: 1
+  latency_budget_ms: 45000

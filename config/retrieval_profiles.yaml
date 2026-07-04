@@ -1,0 +1,174 @@
+# Retrieval profiles — intent/domain/query-class → filters, boosts, fusion weights
+# Match order: first non-default profile whose match block succeeds wins.
+version: "1.1"
+
+default_profile: default
+
+legal_filter_domains:
+  - tax
+  - administrative
+  - criminal
+  - infrastructure
+  - general
+  - labor
+  - property
+  - commercial
+  - financial
+
+profiles:
+  # Query class: status / lifecycle (graph-first)
+  status_lifecycle:
+    query_class: status_lifecycle
+    match:
+      query_patterns:
+        - amended
+        - repealed
+        - in force
+        - superseded
+        - still valid
+        - current status
+        - status of
+        - معدل
+        - تعديل
+        - ملغى
+        - نافذ
+        - ساري
+        - الوضع الحالي
+        - ما هو الوضع
+    require_graph: true
+    dense_weight: 0.3
+    sparse_weight: 0.7
+    boost_fields: [title_en, title_ar, law_number, document_id]
+    qdrant_filters:
+      status: [in_force, amended, repealed, active]
+
+  # Query class: tax rate / penalty lookup
+  tax_rate_lookup:
+    query_class: tax_rate_lookup
+    match:
+      query_patterns:
+        - tax evasion
+        - tax penalty
+        - tax penalties
+        - penalty for tax
+        - عقوبة التهرب
+        - التهرب الضريبي
+        - عقوب.*ضريب
+        - غرامة.*ضريب
+      query_regex:
+        - "(?i)(tax|ضريب).{0,40}(penalty|penalties|evasion|عقوب|تهرب|غرامة)"
+        - "(?i)(penalty|penalties|evasion|عقوب|تهرب|غرامة).{0,40}(tax|ضريب)"
+    dense_weight: 0.35
+    sparse_weight: 0.65
+    boost_fields: [title_en, title_ar, law_number, keywords, document_id]
+    payload_boost_fields: [status]
+    demote_doc_patterns: [CUSTOMS, جمارك, DOUBLE_TAX, ازدواج]
+    prefer_doc_patterns: [TAX_EVASION, تهرب]
+    qdrant_filters:
+      domain: tax
+      status: [in_force, amended, active]
+
+  # Query class: exact law / article identifier
+  exact_law_article:
+    query_class: exact_law_article
+    match:
+      query_regex:
+        - "(?i)(?:law|decree|legislation|قانون|مرسوم)\\s*[#№]?\\s*\\d+"
+        - "(?i)(?:article|art\\.?|مادة|المادة)\\s*[#№]?\\s*\\d+"
+        - "(?i)\\d+\\s*/\\s*\\d{4}"
+        - "(?i)رقم\\s*\\d+\\s*لعام\\s*\\d{4}"
+    dense_weight: 0.25
+    sparse_weight: 0.75
+    boost_fields: [title_en, title_ar, law_number, document_id, reference]
+    payload_boost_fields: [status, instrument_type]
+    qdrant_filters:
+      status: [in_force, amended, repealed, active]
+
+  # Query class: multi-law compliance / AML
+  multi_law_compliance:
+    query_class: multi_law_compliance
+    match:
+      intents: [COMPLIANCE_CHECK]
+      query_patterns:
+        - obligation
+        - obligations
+        - compliance
+        - requirements
+        - aml
+        - anti-money
+        - licensed under
+        - liable under
+        - exempt under
+        - التزام
+        - امتثال
+        - متطلبات
+        - غسل الأموال
+    match_mode: any
+    dense_weight: 0.5
+    sparse_weight: 0.5
+    boost_fields: [title_en, title_ar, keywords, domain]
+    payload_boost_fields: [status, instrument_type]
+    qdrant_filters:
+      status: [in_force, amended, active]
+
+  # Query class: business how-to / guides
+  business_guide:
+    query_class: business_guide
+    match:
+      collections: [business_guides]
+      query_patterns:
+        - register a company
+        - register company
+        - banking license
+        - steps to
+        - how do i
+        - how to obtain
+        - how to register
+        - أسجل شركة
+        - ترخيص مصرفي
+        - خطوات الحصول
+    match_mode: any
+    dense_weight: 0.7
+    sparse_weight: 0.3
+    boost_fields: [title_en, title_ar]
+    qdrant_filters: {}
+
+  # Intent fallbacks
+  law_lookup:
+    query_class: law_lookup
+    match:
+      intents: [LAW_LOOKUP, LEGAL_ANALYSIS]
+    dense_weight: 0.45
+    sparse_weight: 0.55
+    qdrant_filters:
+      status: [in_force, amended, repealed]
+    boost_fields: [title_en, title_ar, law_number]
+    payload_boost_fields: [status, instrument_type]
+
+  tax_query:
+    query_class: tax_query
+    match:
+      domains: [tax]
+    dense_weight: 0.4
+    sparse_weight: 0.6
+    demote_doc_patterns: [CUSTOMS, جمارك]
+    prefer_doc_patterns: [TAX_EVASION]
+    qdrant_filters:
+      domain: tax
+      status: [in_force, amended, active]
+    boost_fields: [title_en, law_number, keywords]
+
+  guide_only:
+    query_class: business_guide
+    match:
+      collections: [business_guides]
+    dense_weight: 0.8
+    sparse_weight: 0.2
+    qdrant_filters: {}
+
+  default:
+    query_class: default
+    dense_weight: 0.5
+    sparse_weight: 0.5
+    qdrant_filters:
+      status: [in_force, amended, active]

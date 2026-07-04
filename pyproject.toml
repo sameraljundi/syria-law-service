@@ -1,0 +1,18 @@
+[tool.pytest.ini_options]
+pythonpath = ["backend"]
+testpaths  = ["tests"]
+
+[tool.pyright]
+include       = ["backend"]
+extraPaths    = ["backend"]
+pythonVersion = "3.14"
+venvPath      = "backend"
+venv          = ".venv"
+
+[tool.pyrefly]
+search_path       = ["backend"]
+site_package_path = ["backend/.venv/lib/python3.14/site-packages"]
+
+[build-system]
+requires      = ["setuptools>=68"]
+build-backend = "setuptools.backends.legacy:build"

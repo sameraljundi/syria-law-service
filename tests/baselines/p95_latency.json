@@ -1,0 +1,14 @@
+{
+  "guides": {
+    "p95_ms": 60000
+  },
+  "tax_law": {
+    "p95_ms": 90000
+  },
+  "investment_compliance": {
+    "p95_ms": 120000
+  },
+  "default": {
+    "p95_ms": 90000
+  }
+}

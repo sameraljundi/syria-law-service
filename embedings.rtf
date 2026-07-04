@@ -1,0 +1,1176 @@
+{\rtf1\ansi\ansicpg1252\cocoartf2870
+\cocoatextscaling0\cocoaplatform0{\fonttbl\f0\fswiss\fcharset0 Helvetica;\f1\fnil\fcharset0 LucidaGrande;\f2\fnil\fcharset0 AppleColorEmoji;
+\f3\fnil\fcharset128 HiraginoSans-W3;\f4\fnil\fcharset178 GeezaPro;\f5\fnil\fcharset0 .SFNS-Regular_wdth_opsz110000_GRAD_wght2580000;
+\f6\fnil\fcharset0 HelveticaNeue;\f7\fnil\fcharset0 HelveticaNeue-Medium;\f8\fnil\fcharset0 Menlo-Bold;
+\f9\fnil\fcharset0 Menlo-Regular;}
+{\colortbl;\red255\green255\blue255;\red236\green236\blue236;\red19\green19\blue19;\red236\green236\blue236;
+\red111\green143\blue180;}
+{\*\expandedcolortbl;;\cssrgb\c94118\c94118\c94118;\cssrgb\c9412\c9412\c9412;\cssrgb\c94118\c94118\c94118\c7843;
+\cssrgb\c50588\c63137\c75686;}
+{\*\listtable{\list\listtemplateid1\listhybrid{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat0\levelspace360\levelindent0{\*\levelmarker \{disc\}}{\leveltext\leveltemplateid1\'01\uc0\u8226 ;}{\levelnumbers;}\fi-360\li720\lin720 }{\listname ;}\listid1}
+{\list\listtemplateid2\listhybrid{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat0\levelspace360\levelindent0{\*\levelmarker \{disc\}}{\leveltext\leveltemplateid101\'01\uc0\u8226 ;}{\levelnumbers;}\fi-360\li720\lin720 }{\listname ;}\listid2}
+{\list\listtemplateid3\listhybrid{\listlevel\levelnfc23\levelnfcn23\leveljc0\leveljcn0\levelfollow0\levelstartat0\levelspace360\levelindent0{\*\levelmarker \{disc\}}{\leveltext\leveltemplateid201\'01\uc0\u8226 ;}{\levelnumbers;}\fi-360\li720\lin720 }{\listname ;}\listid3}}
+{\*\listoverridetable{\listoverride\listid1\listoverridecount0\ls1}{\listoverride\listid2\listoverridecount0\ls2}{\listoverride\listid3\listoverridecount0\ls3}}
+\margl1440\margr1440\vieww11520\viewh8400\viewkind0
+\pard\tx720\tx1440\tx2160\tx2880\tx3600\tx4320\tx5040\tx5760\tx6480\tx7200\tx7920\tx8640\pardirnatural\partightenfactor0
+
+\f0\fs24 \cf0 Complete field-by-field map for `data/legislation_master.json` 
+\f1 \uc0\u8594 
+\f0  Qdrant (`sovereign_legal_nodes`) via `ingestion/etl_pipeline.py`.\
+\
+**Legend**\
+| Symbol | Meaning |\
+|--------|---------|\
+| 
+\f2 \uc0\u10060 
+\f0  | Not read by ETL |\
+| 
+\f2 \uc0\u55357 \u56513 
+\f0  | Used only as **source** (PDF/inline text 
+\f1 \uc0\u8594 
+\f0  chunk body) |\
+| 
+\f2 \uc0\u55357 \u56550 
+\f0  | Stored in Qdrant **payload** only |\
+| 
+\f2 \uc0\u55357 \u56610 
+\f0  | Included in **embedding** (BGE-M3 vector) |\
+| 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Both embedded + payload |\
+\
+---\
+\
+## Top-level `_schema` (file metadata)\
+\
+| Field | Ingested? |\
+|-------|-----------|\
+| `description` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `generated_at` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `paired_language_metadata` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `stats` | 
+\f2 \uc0\u10060 
+\f0  |\
+\
+---\
+\
+## Document-level fields\
+\
+| Field | Ingested? | How |\
+|-------|-----------|-----|\
+| `canonical_id` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Qdrant `document_id`; fallback in overview embed text |\
+| `title_ar` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `title_en` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `title_official_en` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview heading embed + payload *(if present; rare in current JSON)* |\
+| `law_number` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `year` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `domain` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `status` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload (`status` per article; default from doc) |\
+| `validity` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload (register field) |\
+| `scope` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `type_of_text` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `instrument_type` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `instrument_kind_ar` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `promulgation_date` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `adopted_date` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `reference` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `summary_en` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `summary_ar` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `keywords` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Doc-level EN keywords 
+\f1 \uc0\u8594 
+\f0  prefix embed + payload *(not `keywords_ar`)* |\
+| `topics` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `thematic_tags` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `issue_area` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `subtopic` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Prefix embed + overview + payload |\
+| `query_aliases` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | First 12 in prefix embed + full list in payload |\
+| `date_of_promulgation` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `relevant_provisions` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `related_legislation` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `historical_context` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  | Overview embed + payload |\
+| `effective_date` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `supersedes` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `superseded_by` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `parliament_nid` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload only |\
+| `files` | 
+\f2 \uc0\u55357 \u56513 
+\f0  | Reads `files.ar` / `files.en` PDFs 
+\f1 \uc0\u8594 
+\f0  chunk text |\
+| `text_raw` | 
+\f2 \uc0\u55357 \u56513 
+\f0  | Fallback Arabic source if no PDF 
+\f1 \uc0\u8594 
+\f0  `text_arabic` in payload + embed |\
+| `_inline_text_ar` | 
+\f2 \uc0\u10060 
+\f0  | **Not read by ETL** (only `text_raw` is; 78 docs have this field unused) |\
+| `has_pdf` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `detail_url` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `source_year_bucket` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `enriched_by` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `syria_law_source` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `translation_meta` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `issuer` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `images` | 
+\f2 \uc0\u10060 
+\f0  | Not used |\
+| `articles` | 
+\f2 \uc0\u10060 
+\f0  | **Entire nested object ignored** (see below) |\
+| `article_overrides` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Per-article payload overrides only *(if present)* |\
+| `document_type` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload default `"legislation"` *(if present)* |\
+| `version` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload default `1` *(if present)* |\
+| `amended_by` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload *(if present)* |\
+| `last_updated` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload *(if present)* |\
+| `related_canonical_ids` | 
+\f2 \uc0\u55357 \u56550 
+\f0  | Payload *(if present)* |\
+\
+### Register fields (ingested **if present** on doc)\
+\
+| Field | Ingested? |\
+|-------|-----------|\
+| `instrument_type_code` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `issuing_authority_code` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `issuing_authority` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `legislative_term_id` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `legislative_term` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `category_code` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `category` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `subject_classification` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `subject_classification_code` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `entry_into_force_date` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `end_of_application_date` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `application_note` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| `repealed_text_reference` | 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+\
+*(None of these appear in your current JSON snapshot, but ETL will ingest them if added.)*\
+\
+---\
+\
+## Nested `articles.\{number\}.*` fields\
+\
+| Field | Ingested? |\
+|-------|-----------|\
+| `article_domain` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `article_sub_domain` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `colloquial_law_name` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `keywords_ar` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `keywords_en` | 
+\f2 \uc0\u10060 
+\f0  *(your translation \'97 not used by ETL)* |\
+| `article_summary_ar` | 
+\f2 \uc0\u10060 
+\f0  |\
+| `article_summary_en` | 
+\f2 \uc0\u10060 
+\f0  *(your translation \'97 not used by ETL)* |\
+\
+The `articles` dict is only used indirectly if you count it changing the doc hash for `--incremental` \'97 ETL never reads its contents.\
+\
+---\
+\
+## Fields **not in JSON** but **created at ingest** (from PDFs)\
+\
+| Qdrant field | Source | In vector? |\
+|--------------|--------|------------|\
+| `text_arabic` | PDF `files.ar` or `text_raw` | 
+\f2 \uc0\u55357 \u56610 
+\f0  (main chunk body) |\
+| `text_english` | PDF `files.en`, sidecar `*_en_translated.json`, or placeholder | 
+\f2 \uc0\u55357 \u56610 
+\f0  (main chunk body) |\
+| `article_number` | Parsed article key / `"overview"` | 
+\f2 \uc0\u55357 \u56550 
+\f0  |\
+| `amendment_note` | From `article_overrides` | 
+\f2 \uc0\u55357 \u56550 
+\f0  |\
+\
+**Article vector text format:**\
+```\
+\{prefix metadata\}\
+Arabic: \{PDF Arabic text\}\
+English: \{PDF English text or "English translation pending/unavailable."\}\
+```\
+\
+---\
+\
+## Quick summary\
+\
+| Category | Count | Ingested? |\
+|----------|-------|-----------|\
+| Doc metadata (title, summary, topics, etc.) | ~25 fields | Mostly 
+\f2 \uc0\u55357 \u56610 \u55357 \u56550 
+\f0  |\
+| PDF / inline text | `files`, `text_raw` | 
+\f2 \uc0\u55357 \u56513 
+\f0  
+\f1 \uc0\u8594 
+\f0  chunk body 
+\f2 \uc0\u55357 \u56610 
+\f0  |\
+| Nested `articles.*` | 7 fields \'d7 ~22k articles | 
+\f2 \uc0\u10060 
+\f0  all ignored |\
+| `_schema`, URLs, provenance | ~10 fields | 
+\f2 \uc0\u10060 
+\f0  |\
+| `translation_meta`, `_inline_text_ar` | present in JSON | 
+\f2 \uc0\u10060 
+\f0  |\
+\
+**Your translation script impact:**\
+- `title_en`, `summary_en` 
+\f1 \uc0\u8594 
+\f0  **will** update Qdrant (embedded + payload)\
+- `article_summary_en`, `keywords_en` 
+\f1 \uc0\u8594 
+\f0  **will not** until ETL is extended to read `articles` dict\
+\
+Want me to wire article-level translations into the embed string in `etl_pipeline.py`?\
+\
+## Embedding vs payload\
+\
+In Qdrant each point has two separate parts:\
+\
+| Part | What it is | When it matters |\
+|------|------------|-----------------|\
+| **Embedding (vector)** | 1024-dim BGE-M3 vector baked at **ingest** | **Stage 1 search** \'97 cosine similarity vs query embedding |\
+| **Payload** | JSON metadata stored alongside the vector | **Filters**, **post-search reranking**, **LLM context**, **citations** \'97 not cosine similarity (unless that text was also embedded) |\
+\
+**Key rule:** At search time Qdrant compares **query vector 
+\f3 \uc0\u8596 
+\f0  stored vector**. Payload fields do **not** affect similarity unless their text was included when the vector was built.\
+\
+---\
+\
+## What goes into the embedding (at ingest)\
+\
+### Article points\
+```\
+\{prefix metadata\}\
+Arabic: \{PDF Arabic\}\
+English: \{PDF English or placeholder\}\
+```\
+\
+**Prefix (from manifest):** `title_en`, `reference`, `title_ar`, `keywords`, `topics`, `thematic_tags`, `issue_area`, `subtopic`, `summary_en`, `summary_ar`, `query_aliases` (first 12)\
+\
+### Overview points\
+Prefix + formatted overview block (titles, summaries, validity, scope, provisions, historical context, register fields, etc.)\
+\
+---\
+\
+## Retrieval flow (two paths)\
+\
+```mermaid\
+flowchart TD\
+    Q[User query] --> E[Embed query BGE-M3]\
+    E --> S[Qdrant vector search]\
+    S --> F\{Payload filters\}\
+    F --> H[Hits + cosine score]\
+    H --> P1[Orchestrator rag_search: score only]\
+    H --> P2[LegalResearch: + title boost + cross-encoder rerank]\
+    P1 --> C[Format context for LLM]\
+    P2 --> C\
+    C --> LLM[Answer + citations]\
+```\
+\
+---\
+\
+## Field-by-field: role in retrieval\
+\
+Legend:\
+- **VEC** = baked into stored embedding (affects cosine similarity)\
+- **FILT** = Qdrant pre-filter\
+- **BOOST** = post-vector title/metadata boost (`legal_research.py`)\
+- **RERANK** = cross-encoder input text\
+- **CTX** = sent to LLM as answer context\
+- **CITE** = citation / display refs only\
+- **\'97** = stored in payload but not used in search pipeline\
+\
+### Core identity & text\
+\
+| Field | VEC | FILT | BOOST | RERANK | CTX | CITE |\
+|-------|:---:|:----:|:-----:|:------:|:---:|:----:|\
+| `text_arabic` (PDF) | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | \'97 |\
+| `text_english` (PDF) | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | \'97 |\
+| `document_id` | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | fallback | \'97 | 
+\f2 \uc0\u9989 
+\f0  |\
+| `article_number` | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  |\
+| `title_en` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  |\
+| `title_ar` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  |\
+| `reference` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | 
+\f2 \uc0\u9989 
+\f0  | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 |\
+| `law_number` | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0  |\
+| `year` | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0  |\
+\
+### Domain / lifecycle\
+\
+| Field | VEC | FILT | BOOST | RERANK | CTX | CITE |\
+|-------|:---:|:----:|:-----:|:------:|:---:|:----:|\
+| `domain` | \'97 | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 | \'97 |\
+| `status` | \'97 | 
+\f2 \uc0\u9989 
+\f0 * | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0 ** | 
+\f2 \uc0\u9989 
+\f0  |\
+| `effective_date` | \'97 | \'97 | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0 ** | \'97 |\
+| `amended_by` | \'97 | \'97 | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0 ** | \'97 |\
+| `amendment_note` | \'97 | \'97 | \'97 | \'97 | 
+\f2 \uc0\u9989 
+\f0 ** | \'97 |\
+| `supersedes` / `superseded_by` | \'97 | \'97 | \'97 | \'97 | \'97 | \'97 |\
+\
+\\* `status` filter only in `backend/app/rag/db_client.py` (`in_force`, `amended`) \'97 **not** in orchestrator `rag_search.py`  \
+\\** via `amendment_banner()` in answer context\
+\
+### Metadata (embedded + stored)\
+\
+| Field | VEC | FILT | BOOST | RERANK | CTX | CITE |\
+|-------|:---:|:----:|:-----:|:------:|:---:|:----:|\
+| `summary_en` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 | overview only | \'97 |\
+| `summary_ar` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 | overview only | \'97 |\
+| `keywords` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 |\
+| `topics` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | 
+\f2 \uc0\u9989 
+\f0  | \'97 | overview | \'97 |\
+| `thematic_tags` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 | overview | \'97 |\
+| `issue_area` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 | overview | \'97 |\
+| `subtopic` | 
+\f2 \uc0\u9989 
+\f0  | \'97 | \'97 | \'97 | overview | \'97 |\
+| `query_aliases` | 
+\f2 \uc0\u9989 
+\f0  (12) | \'97 | \'97 | \'97 | \'97 | \'97 |\
+| `instrument_type` | overview | \'97 | \'97 | \'97 | CITE label | 
+\f2 \uc0\u9989 
+\f0  |\
+\
+### Descriptive / register (overview-heavy)\
+\
+| Field | VEC | FILT | BOOST | RERANK | CTX | CITE |\
+|-------|:---:|:----:|:-----:|:------:|:---:|:----:|\
+| `relevant_provisions` | overview | \'97 | \'97 | \'97 | overview | \'97 |\
+| `related_legislation` | overview | \'97 | \'97 | \'97 | overview | \'97 |\
+| `historical_context` | overview | \'97 | \'97 | \'97 | overview | \'97 |\
+| `date_of_promulgation` | overview | \'97 | \'97 | \'97 | overview | \'97 |\
+| `validity`, `scope`, `type_of_text` | overview | \'97 | \'97 | \'97 | overview | \'97 |\
+| `promulgation_date`, `adopted_date`, etc. | overview | \'97 | \'97 | \'97 | overview / official | \'97 |\
+| `issuing_authority`, `category`, \'85 | overview if present | \'97 | \'97 | \'97 | overview | \'97 |\
+\
+### Stored but unused in retrieval\
+\
+| Field | Notes |\
+|-------|-------|\
+| `parliament_nid`, `version`, `last_updated` | Payload only |\
+| `related_canonical_ids` | Payload only |\
+| `topics` duplicate in register | Same as doc `topics` when present |\
+| All nested `articles.*` from manifest | **Never in Qdrant** |\
+\
+---\
+\
+## Path differences (important)\
+\
+### Orchestrator (`tools/rag_search.py` 
+\f1 \uc0\u8594 
+\f0  `executor.py`)\
+1. Embed query\
+2. Qdrant search \'97 optional **`domain`** filter only\
+3. Sort by cosine **`score`** (threshold 0.45)\
+4. LLM context: **`text_arabic` / `text_english`** + **`title_en/title_ar`** + **`article_number`**\
+5. Citations: **`document_id`, `law_number`, `article`, `title_ar`, `title_en`**\
+\
+No status filter, no title boost, no cross-encoder.\
+\
+### Legal research agent (`legal_research.py` + `db_client.py`)\
+1. Embed query (possibly rewritten)\
+2. Qdrant search with **`status`** + **`domain`** + optional **`document_id`** + **`article_number=overview`**\
+3. **`_title_match_score`** boost on payload metadata\
+4. **Cross-encoder rerank** on `title + text_arabic/text_english`\
+5. Richer context + **`amendment_banner`**\
+\
+---\
+\
+## Translation impact on search\
+\
+| Your translated field | Affects VEC? | Affects retrieval how? |\
+|-----------------------|:------------:|------------------------|\
+| `title_en` | 
+\f2 \uc0\u9989 
+\f0  | Better cosine match + title boost + rerank header + citations |\
+| `summary_en` | 
+\f2 \uc0\u9989 
+\f0  | Better cosine match on overview/prefix |\
+| `article_summary_en` | 
+\f2 \uc0\u10060 
+\f0  | Not in Qdrant until ETL extended |\
+| `keywords_en` (article) | 
+\f2 \uc0\u10060 
+\f0  | Not in Qdrant |\
+\
+---\
+\
+## One-line summary\
+\
+- **Embedding** = \'93what the law *means* semantically\'94 (PDF text + doc metadata prefix) 
+\f1 \uc0\u8594 
+\f0  drives **which chunks rank high**\
+- **Payload** = \'93labels and filters\'94 
+\f1 \uc0\u8594 
+\f0  **narrows** results (`domain`, `status`, `document_id`) and **formats** what the LLM reads (`text_arabic`, titles, citations) after vector search\
+\
+Most manifest fields either feed the **vector** (VEC), help **rerank** (BOOST/RERANK), or appear only in the **LLM context** (CTX) \'97 rarely all three.\
+\
+\
+PostgreSQL and Qdrant play **different roles**. Postgres is a structured catalog and app state store; Qdrant is the vector search engine for full legal text.\
+\
+## Postgres vs Qdrant at a glance\
+\
+| Layer | Store | What it holds | Search type |\
+|-------|--------|---------------|-------------|\
+| **Structured catalog** | PostgreSQL `laws` | ~10 seeded law records (titles, scope, status) | Full-text + ILIKE |\
+| **Full corpus** | Qdrant `sovereign_legal_nodes` | ~33k points from PDFs + metadata | Vector (BGE-M3) |\
+| **Investment cards** | PostgreSQL `opportunities` | 7 seeded opportunities | SQL LIKE |\
+| **App state** | PostgreSQL (LangGraph) | Sessions, users, chat checkpoints | SQL by ID |\
+\
+`legislation_master.json` feeds **Qdrant only** (via `etl_pipeline.py`). It is **not** loaded into Postgres today.\
+\
+---\
+\
+## Database: `sovereign_legal_db`\
+\
+Defined in `migrations/001_create_laws_table.sql` and `002_create_opportunities_table.sql`, run by Docker `db-migrate` on startup.\
+\
+### 1. `laws` table \'97 law catalog (not full text)\
+\
+**Schema:** `id`, `law_number`, `title_ar`, `title_en`, `year`, `status`, `issuer_type`, `scope[]`, `summary_en`, `full_text_url`\
+\
+**Seeded with ~10 key laws** (Investment Law 18/2021, Property Law 10/2018, etc.) \'97 not the full 2,300+ law manifest.\
+\
+**Used by:** `backend/tools/pg_law_lookup.py` 
+\f1 \uc0\u8594 
+\f0  orchestrator tool `pg_law_lookup`\
+\
+**Search method:**\
+- Arabic full-text on `title_ar`\
+- English full-text on `title_en`\
+- ILIKE on `law_number` / `id`\
+- Optional `scope` array filter (e.g. `["tax"]`, `["investment", "commercial"]`)\
+\
+**When it runs** (planner steps):\
+\
+| Intent | Planner step |\
+|--------|--------------|\
+| `law_lookup` | Step 1: Postgres match by number/title |\
+| `legal_analysis` | Step 1: identify relevant laws |\
+| `investment_query` | Step 1: fetch investment/commercial laws |\
+| `tax_query` | Step 1: fetch tax-scope laws |\
+| `compliance_check` | Step 1: all applicable laws |\
+\
+Then **step 2 is always Qdrant** (`rag_search`) for actual article text.\
+\
+**Flow:**\
+```text\
+User query\
+  
+\f1 \uc0\u8594 
+\f0  pg_law_lookup (Postgres: which laws match?)\
+  
+\f1 \uc0\u8594 
+\f0  LawGraphAgent picks selected_laws\
+  
+\f1 \uc0\u8594 
+\f0  rag_search (Qdrant: retrieve article PDF text)\
+  
+\f1 \uc0\u8594 
+\f0  LegalResearchAgent synthesizes answer\
+```\
+\
+Postgres answers *\'93which law is this?\'94* \'97 Qdrant answers *\'93what does the law say?\'94*\
+\
+---\
+\
+### 2. `opportunities` + `opportunity_law_refs` \'97 investment cards\
+\
+**Used by:** `investment_catalog` tool in `executor.py`\
+\
+**Search:** SQL `LIKE` on title/sector/summary, or falls back to `data/opportunities.json` if `POSTGRES_URL` is unset.\
+\
+**When:** Investment / opportunity intents \'97 step 3 loads opportunity cards for `InvestmentAdvisorAgent`.\
+\
+---\
+\
+### 3. `law_amendments` \'97 amendment graph\
+\
+Links `parent_law_id` 
+\f3 \uc0\u8596 
+\f0  `amending_law_id`. Seeded in migration (e.g. Law 11/2011 
+\f1 \uc0\u8594 
+\f0  Law 18/2021). **Not queried by live orchestrator code today** \'97 schema exists for future graph use.\
+\
+---\
+\
+### 4. App / session tables (`backend/app/main.py`)\
+\
+| Table | Purpose |\
+|-------|---------|\
+| `users` | Google OAuth users |\
+| `user_sessions` | Chat thread list (title, lang, timestamps) |\
+| LangGraph checkpoint tables | Conversation state via `PostgresSaver` |\
+\
+Used by the **frontend API on port 8000** (`/api/query`, session CRUD) \'97 separate from orchestrator port 8010.\
+\
+---\
+\
+### 5. `PostgresCorpus` (guardrails)\
+\
+`guardrails.py` loads all `laws.id` values from Postgres into a set for `law_exists(law_id)`.\
+\
+Instantiated in `agent_orchestrator.py`, passed to `validate_final_output()` \'97 but **`enforce_legal_invariants()` does not call `corpus.law_exists()` yet**. Reserved for future citation validation against the PG catalog.\
+\
+---\
+\
+## Environment variables\
+\
+| Variable | Used by |\
+|----------|---------|\
+| `POSTGRES_URL` | Orchestrator tools (`pg_law_lookup`, `investment_catalog`, `PostgresCorpus`) |\
+| `DATABASE_URL` | Legacy LangGraph app (`backend/app/main.py`) \'97 same DB, different connection name |\
+\
+Both point to `postgresql://\'85@postgres:5432/sovereign_legal_db` in Docker.\
+\
+---\
+\
+## Practical implication\
+\
+| Question | Use |\
+|----------|-----|\
+| \'93Find Law 18/2021 metadata\'94 | Postgres `pg_law_lookup` |\
+| \'93What does Article 5 say about tax exemptions?\'94 | Qdrant `rag_search` |\
+| \'93Investment opportunities in agriculture\'94 | Postgres `opportunities` (or JSON fallback) |\
+| \'93Translate legislation_master fields\'94 | Updates Qdrant after `--incremental` ingest \'97 **not Postgres** |\
+\
+If you want Postgres to mirror the full `legislation_master.json` catalog (2,385 docs), that would need a new sync script \'97 it does not exist yet. Right now PG has only the small seeded subset for fast structured lookup before RAG.\
+PostgreSQL and Qdrant play **different roles**. Postgres is a structured catalog and app state store; Qdrant is the vector search engine for full legal text.\
+\
+## Postgres vs Qdrant at a glance\
+\
+| Layer | Store | What it holds | Search type |\
+|-------|--------|---------------|-------------|\
+| **Structured catalog** | PostgreSQL `laws` | ~10 seeded law records (titles, scope, status) | Full-text + ILIKE |\
+| **Full corpus** | Qdrant `sovereign_legal_nodes` | ~33k points from PDFs + metadata | Vector (BGE-M3) |\
+| **Investment cards** | PostgreSQL `opportunities` | 7 seeded opportunities | SQL LIKE |\
+| **App state** | PostgreSQL (LangGraph) | Sessions, users, chat checkpoints | SQL by ID |\
+\
+`legislation_master.json` feeds **Qdrant only** (via `etl_pipeline.py`). It is **not** loaded into Postgres today.\
+\
+---\
+\
+## Database: `sovereign_legal_db`\
+\
+Defined in `migrations/001_create_laws_table.sql` and `002_create_opportunities_table.sql`, run by Docker `db-migrate` on startup.\
+\
+### 1. `laws` table \'97 law catalog (not full text)\
+\
+**Schema:** `id`, `law_number`, `title_ar`, `title_en`, `year`, `status`, `issuer_type`, `scope[]`, `summary_en`, `full_text_url`\
+\
+**Seeded with ~10 key laws** (Investment Law 18/2021, Property Law 10/2018, etc.) \'97 not the full 2,300+ law manifest.\
+\
+**Used by:** `backend/tools/pg_law_lookup.py` 
+\f1 \uc0\u8594 
+\f0  orchestrator tool `pg_law_lookup`\
+\
+**Search method:**\
+- Arabic full-text on `title_ar`\
+- English full-text on `title_en`\
+- ILIKE on `law_number` / `id`\
+- Optional `scope` array filter (e.g. `["tax"]`, `["investment", "commercial"]`)\
+\
+**When it runs** (planner steps):\
+\
+| Intent | Planner step |\
+|--------|--------------|\
+| `law_lookup` | Step 1: Postgres match by number/title |\
+| `legal_analysis` | Step 1: identify relevant laws |\
+| `investment_query` | Step 1: fetch investment/commercial laws |\
+| `tax_query` | Step 1: fetch tax-scope laws |\
+| `compliance_check` | Step 1: all applicable laws |\
+\
+Then **step 2 is always Qdrant** (`rag_search`) for actual article text.\
+\
+**Flow:**\
+```text\
+User query\
+  
+\f1 \uc0\u8594 
+\f0  pg_law_lookup (Postgres: which laws match?)\
+  
+\f1 \uc0\u8594 
+\f0  LawGraphAgent picks selected_laws\
+  
+\f1 \uc0\u8594 
+\f0  rag_search (Qdrant: retrieve article PDF text)\
+  
+\f1 \uc0\u8594 
+\f0  LegalResearchAgent synthesizes answer\
+```\
+\
+Postgres answers *\'93which law is this?\'94* \'97 Qdrant answers *\'93what does the law say?\'94*\
+\
+---\
+\
+### 2. `opportunities` + `opportunity_law_refs` \'97 investment cards\
+\
+**Used by:** `investment_catalog` tool in `executor.py`\
+\
+**Search:** SQL `LIKE` on title/sector/summary, or falls back to `data/opportunities.json` if `POSTGRES_URL` is unset.\
+\
+**When:** Investment / opportunity intents \'97 step 3 loads opportunity cards for `InvestmentAdvisorAgent`.\
+\
+---\
+\
+### 3. `law_amendments` \'97 amendment graph\
+\
+Links `parent_law_id` 
+\f3 \uc0\u8596 
+\f0  `amending_law_id`. Seeded in migration (e.g. Law 11/2011 
+\f1 \uc0\u8594 
+\f0  Law 18/2021). **Not queried by live orchestrator code today** \'97 schema exists for future graph use.\
+\
+---\
+\
+### 4. App / session tables (`backend/app/main.py`)\
+\
+| Table | Purpose |\
+|-------|---------|\
+| `users` | Google OAuth users |\
+| `user_sessions` | Chat thread list (title, lang, timestamps) |\
+| LangGraph checkpoint tables | Conversation state via `PostgresSaver` |\
+\
+Used by the **frontend API on port 8000** (`/api/query`, session CRUD) \'97 separate from orchestrator port 8010.\
+\
+---\
+\
+### 5. `PostgresCorpus` (guardrails)\
+\
+`guardrails.py` loads all `laws.id` values from Postgres into a set for `law_exists(law_id)`.\
+\
+Instantiated in `agent_orchestrator.py`, passed to `validate_final_output()` \'97 but **`enforce_legal_invariants()` does not call `corpus.law_exists()` yet**. Reserved for future citation validation against the PG catalog.\
+\
+---\
+\
+## Environment variables\
+\
+| Variable | Used by |\
+|----------|---------|\
+| `POSTGRES_URL` | Orchestrator tools (`pg_law_lookup`, `investment_catalog`, `PostgresCorpus`) |\
+| `DATABASE_URL` | Legacy LangGraph app (`backend/app/main.py`) \'97 same DB, different connection name |\
+\
+Both point to `postgresql://\'85@postgres:5432/sovereign_legal_db` in Docker.\
+\
+---\
+\
+## Practical implication\
+\
+| Question | Use |\
+|----------|-----|\
+| \'93Find Law 18/2021 metadata\'94 | Postgres `pg_law_lookup` |\
+| \'93What does Article 5 say about tax exemptions?\'94 | Qdrant `rag_search` |\
+| \'93Investment opportunities in agriculture\'94 | Postgres `opportunities` (or JSON fallback) |\
+| \'93Translate legislation_master fields\'94 | Updates Qdrant after `--incremental` ingest \'97 **not Postgres** |\
+\
+If you want Postgres to mirror the full `legislation_master.json` catalog (2,385 docs), that would need a new sync script \'97 it does not exist yet. Right now PG has only the small seeded subset for fast structured lookup before RAG.\
+\
+Temporarly ignore pg lookup\
+You're right \'97 that's real waste, not useful duplication.\
+\
+## What was happening\
+\
+For most journeys the plan was:\
+\
+```text\
+Step 1: pg_law_lookup  
+\f1 \uc0\u8594 
+\f0   Postgres (10 seed laws)\
+Step 2: LawGraphAgent  
+\f1 \uc0\u8594 
+\f0   often skipped LLM if laws=[]\
+Step 3: rag_search     
+\f1 \uc0\u8594 
+\f0   Qdrant (actual answer context)\
+```\
+\
+From `test_results.json`, **`law_count: 0`** is the norm because:\
+\
+- Postgres only has **~10 seeded laws** (`LAW-18-2021`, etc.)\
+- Qdrant has **~2,385 laws / ~33k chunks** from `legislation_master.json`\
+- Arabic queries like `
+\f4 \'e3\'c7
+\f0  
+\f4 \'e5\'ed
+\f0  
+\f4 \'da\'de\'e6\'c8\'c9
+\f0  
+\f4 \'c7\'e1\'ca\'e5\'d1\'c8
+\f0  
+\f4 \'c7\'e1\'d6\'d1\'ed\'c8\'ed\'bf
+\f0 ` don't match PG full-text on those 10 rows\
+- IDs don't align anyway (`LAW-18-2021` vs `SYR_LAW_18_2021`)\
+\
+**Good news:** `LawGraphAgent` already skipped the LLM when `laws=[]`:\
+\
+```533:536:backend/orchestrator/executor.py\
+    if agent_name == "LawGraphAgent":\
+        laws = [...]\
+        if not laws:\
+            return \{"_agent": "LawGraphAgent", "selected_laws": [], ...\}\
+```\
+\
+**Bad news:** You still paid for:\
+1. A Postgres round-trip every time\
+2. An extra plan step + journey noise\
+3. Sequential latency before RAG even starts\
+\
+So PG wasn't duplicating Qdrant usefully \'97 it was a **no-op catalog hop** on almost every query.\
+\
+---\
+\
+## Fix applied (RAG-first planner)\
+\
+`planner.py` now **skips `pg_law_lookup` by default** and goes straight to Qdrant.\
+\
+PG step is included only when:\
+\
+| Condition | Example |\
+|-----------|---------|\
+| Query names a specific law | `Investment Law 18/2021`, `
+\f4 \'de\'c7\'e4\'e6\'e4
+\f0  18 
+\f4 \'e1\'da\'c7\'e3
+\f0  2021` |\
+| `ENABLE_PG_LAW_LOOKUP=1` | Force pg-first for all legal intents |\
+\
+**Before (tax query, Arabic):** 4 steps \'97 pg + rag + citation + format  \
+**After:** 3 steps \'97 rag + citation + format\
+\
+---\
+\
+## When PG becomes worth using again\
+\
+After you sync `legislation_master.json` 
+\f1 \uc0\u8594 
+\f0  Postgres (`sync_laws_to_pg.py` + `canonical_id`):\
+\
+1. Set `ENABLE_PG_LAW_LOOKUP=1`, or\
+2. Keep auto-detect for explicit law-number queries\
+\
+Then PG becomes a **cheap catalog index** that can narrow Qdrant by `document_id` \'97 not a duplicate of the vector store.\
+\
+---\
+\
+## Summary\
+\
+| Store | Role | Today |\
+|-------|------|-------|\
+| **Qdrant** | Full-text RAG (authoritative) | Always used |\
+| **Postgres** | Law catalog + opportunities | Skipped unless law ref / env flag |\
+\
+Your observation was correct: it wasn't meaningful duplication \'97 it was **dead weight** until PG is synced with the full manifest.\
+\pard\pardeftab720\sa120\partightenfactor0
+
+\f5\b\fs26 \cf2 \cb3 \expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 8010 is now the single API surface
+\f6\b0 \'a0for chat, auth, sessions, and memory. Summary:\
+\pard\pardeftab720\sa80\partightenfactor0
+
+\f7\b\fs34\fsmilli17136 \cf2 Consolidated onto\'a0
+\f8\fs30\fsmilli15422 \cb4 :8010
+\f7\fs34\fsmilli17136 \cb3 \
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrt\brdrnil \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\fs26 \cf2 Feature\cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 \cb3 New location\cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5 \cf2 \cb3 Chat
+\f6\b0 \'a0(
+\f9\fs23\fsmilli11700 \cb4 /api/query
+\f6\fs26 \cb3 \'a0SSE)\cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 \cb3 Already on 8010\cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Google auth
+\f6\b0 \'a0(
+\f9\fs23\fsmilli11700 \cb4 /api/auth/*
+\f6\fs26 \cb3 )\cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f9\fs23\fsmilli11700 \cf5 \cb4 \strokec5 orchestrator/auth.py
+\f6\fs26 \cf2 \cb3 \strokec2 \'a0+\'a0
+\f9\fs23\fsmilli11700 \cf5 \cb4 \strokec5 main_orchestrator.py
+\f6\fs26 \cf2 \cb1 \strokec2 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Session list
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f9\fs23\fsmilli11700 \cf2 \cb4 GET /api/sessions/\{user_id\}
+\f6\fs26 \cb3 \'a0\uc0\u8594  Postgres\'a0
+\f9\fs23\fsmilli11700 \cb4 user_sessions
+\f6\fs26 \cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Thread history
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f9\fs23\fsmilli11700 \cf2 \cb4 GET /api/sessions/thread/\{thread_id\}
+\f6\fs26 \cb3 \'a0\uc0\u8594 \'a0
+\f9\fs23\fsmilli11700 \cb4 conversation_messages
+\f6\fs26 \cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Delete session
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f9\fs23\fsmilli11700 \cf2 \cb4 DELETE /api/sessions/\{thread_id\}
+\f6\fs26 \cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Turn persistence
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 \cb3 Each SSE query saves user + assistant messages\cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Multi-turn context
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 \cb3 Last 6 turns injected via\'a0
+\f9\fs23\fsmilli11700 \cb4 conversation_context
+\f6\fs26 \cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrs\brdrw20\brdrcf4 \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Long-term memory
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+\cf2 \cb3 Qdrant\'a0
+\f9\fs23\fsmilli11700 \cb4 user_memories
+\f6\fs26 \cb3 \'a0(prior merge)\cb1 \cell \row
+
+\itap1\trowd \taflags1 \trgaph108\trleft-108 \trbrdrl\brdrnil \trbrdrt\brdrnil \trbrdrr\brdrnil 
+\clvertalt \clshdrawnil \clwWidth5171\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrs\brdrw20\brdrcf4 \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx4320
+\clvertalt \clshdrawnil \clwWidth9729\clftsWidth3 \clbrdrt\brdrnil \clbrdrl\brdrnil \clbrdrb\brdrnil \clbrdrr\brdrnil \clpadt100 \clpadl180 \clpadb100 \clpadr180 \gaph\cellx8640
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f5\b \cf2 \cb3 Health / ready
+\f6\b0 \cb1 \cell 
+\pard\intbl\itap1\pardeftab720\partightenfactor0
+
+\f9\fs23\fsmilli11700 \cf2 \cb4 /health
+\f6\fs26 \cb3 ,\'a0
+\f9\fs23\fsmilli11700 \cf5 \cb4 \strokec5 /ready
+\f6\fs26 \cf2 \cb1 \strokec2 \cell \lastrow\row
+\pard\pardeftab720\sa120\partightenfactor0
+
+\f5\b \cf2 \cb3 New modules:
+\f6\b0 \
+\pard\tx220\tx720\pardeftab720\li720\fi-720\partightenfactor0
+\ls1\ilvl0
+\f9\fs23\fsmilli11700 \cf5 \cb4 \kerning1\expnd0\expndtw0 \outl0\strokewidth0 {\listtext	\uc0\u8226 	}\expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec5 backend/orchestrator/db.py
+\f6\fs26 \cf2 \cb3 \strokec2 \'a0\'97 Postgres pool, schema init, sessions/messages\cb1 \
+\ls1\ilvl0
+\f9\fs23\fsmilli11700 \cf5 \cb4 \kerning1\expnd0\expndtw0 \outl0\strokewidth0 {\listtext	\uc0\u8226 	}\expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec5 backend/orchestrator/auth.py
+\f6\fs26 \cf2 \cb3 \strokec2 \'a0\'97 Google OAuth + JWT sessions\cb1 \
+\pard\pardeftab720\sa80\partightenfactor0
+
+\f7\b\fs34\fsmilli17136 \cf2 \cb3 Frontend\
+\pard\tx220\tx720\pardeftab720\li720\fi-720\partightenfactor0
+\ls2\ilvl0
+\f9\b0\fs23\fsmilli11700 \cf5 \cb4 \kerning1\expnd0\expndtw0 \outl0\strokewidth0 {\listtext	\uc0\u8226 	}\expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec5 authStore.js
+\f6\fs26 \cf2 \cb3 \strokec2 \'a0\uc0\u8594 \'a0
+\f9\fs23\fsmilli11700 \cf5 \cb4 \strokec5 http://localhost:8010
+\f6\fs26 \cf2 \cb3 \strokec2 \'a0(same as chat)\cb1 \
+\ls2\ilvl0
+\f9\fs23\fsmilli11700 \cf5 \cb4 \kerning1\expnd0\expndtw0 \outl0\strokewidth0 {\listtext	\uc0\u8226 	}\expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec5 docker-compose.yml
+\f6\fs26 \cf2 \cb3 \strokec2 \'a0\uc0\u8594 \'a0
+\f9\fs23\fsmilli11700 \cb4 VITE_API_URL=http://localhost:8010
+\f6\fs26 \cb1 \
+\pard\pardeftab720\sa80\partightenfactor0
+
+\f7\b\fs34\fsmilli17136 \cf2 \cb3 Stack B (
+\f8\fs30\fsmilli15422 \cb4 :8000
+\f7\fs34\fsmilli17136 \cb3 ) \'97 deprecated, not removed\
+\pard\pardeftab720\sa120\partightenfactor0
+
+\f6\b0\fs26 \cf2 Still in the repo for reference / rollback, but marked deprecated:\
+\pard\tx220\tx720\pardeftab720\li720\fi-720\partightenfactor0
+\ls3\ilvl0
+\f9\fs23\fsmilli11700 \cf2 \cb4 \kerning1\expnd0\expndtw0 \outl0\strokewidth0 {\listtext	\uc0\u8226 	}\expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 POST /api/query
+\f6\fs26 \cb3 \'a0(LangGraph)\cb1 \
+\ls3\ilvl0
+\f9\fs23\fsmilli11700 \cb4 \kerning1\expnd0\expndtw0 \outl0\strokewidth0 {\listtext	\uc0\u8226 	}\expnd0\expndtw0\kerning0
+\outl0\strokewidth0 \strokec2 /api/auth/*
+\f6\fs26 \cb3 ,\'a0
+\f9\fs23\fsmilli11700 \cb4 /api/sessions/*
+\f6\fs26 \cb3 \'a0(superseded by 8010)\cb1 \
+\pard\pardeftab720\sa120\partightenfactor0
+\cf2 \cb3 You can stop running the\'a0
+\f9\fs23\fsmilli11700 \cb4 backend
+\f6\fs26 \cb3 \'a0service when ready; the frontend no longer needs it.\
+}

@@ -1,0 +1,35 @@
+# Weekly agent eval + feedback sampling (Sprint C / TMB Tier 0+3 partial).
+# Live retrieval is in retrieval-live-eval.yml (stack required) — not every PR.
+name: agent-eval-weekly
+
+on:
+  schedule:
+    - cron: "0 6 * * 1"
+  workflow_dispatch:
+
+jobs:
+  agent-eval:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install deps
+        run: |
+          pip install -r backend/requirements-orchestrator.txt || pip install pyyaml
+      - name: TMB Tier 0 (offline labels + agent eval)
+        run: PYTHONPATH=backend python3 scripts/tmb_loop.py --tier 0
+      - name: Feedback → eval candidates (Tier 3; no-op without DB)
+        run: PYTHONPATH=backend python3 scripts/feedback_to_eval.py || true
+      - name: Upload TMB reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tmb-weekly-tier0
+          path: |
+            output/tmb_report.json
+            output/tmb_failures.json
+            output/agent_eval_report.json
+            tests/fixtures/feedback_eval_candidates.json
+          if-no-files-found: ignore

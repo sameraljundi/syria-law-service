@@ -1,0 +1,1205 @@
+{
+  "_meta": {
+    "version": "1.1",
+    "last_updated": "2026-06-25",
+    "description": "Structured FAQ corpus for Syrian Legal AI. Covers platform overview, legal research, corporate compliance, investor workflows, system architecture, HLP, and persona-specific sets. Each entry is tagged with persona, law_refs[], risk_level and confidence for dynamic agentic pipeline routing.",
+    "personas": [
+      "all",
+      "foreign_investor",
+      "diaspora_returnee",
+      "ngo_humanitarian",
+      "legal_professional",
+      "compliance_officer"
+    ],
+    "categories": [
+      "platform_overview",
+      "legal_research",
+      "corporate_compliance",
+      "investor_workflows",
+      "system_architecture",
+      "hlp",
+      "persona_foreign_investor",
+      "persona_diaspora",
+      "persona_ngo"
+    ],
+    "risk_levels": [
+      "low",
+      "medium",
+      "high"
+    ],
+    "confidence_range": "0.0-1.0 (1.0 = fully grounded in verified Syrian statute)"
+  },
+  "faqs": [
+    {
+      "id": "FAQ_PLATFORM_001",
+      "category": "platform_overview",
+      "persona": "all",
+      "question_en": "What is this platform and who is it designed for?",
+      "answer_en": "This is a decoupled, agentic RAG platform built for Syrian legal research, corporate compliance, and investor due diligence. It serves legal professionals, foreign investors, compliance officers, corporate counsel, and NGOs operating in or researching Syria.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_PLATFORM_002",
+        "FAQ_ARCH_001"
+      ]
+    },
+    {
+      "id": "FAQ_PLATFORM_002",
+      "category": "platform_overview",
+      "persona": "all",
+      "question_en": "What languages does the system support?",
+      "answer_en": "The system fully supports Arabic and English. Queries can be submitted in either language, and responses can be returned in your preferred language. Legal documents are stored with both original Arabic text and English summaries.",
+      "question_ar": "ما اللغات التي يدعمها النظام؟",
+      "answer_ar": "يدعم النظام اللغتين العربية والإنجليزية بالكامل. يمكن تقديم الاستفسارات بأي من اللغتين، وتُرسل الردود باللغة المفضلة لديك.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "multilingual"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_PLATFORM_001"
+      ]
+    },
+    {
+      "id": "FAQ_PLATFORM_003",
+      "category": "platform_overview",
+      "persona": "all",
+      "question_en": "Does the system cover both pre-2011 and post-2011 Syrian legislation?",
+      "answer_en": "Yes. The corpus spans foundational codes from 1949 (Civil Code, Penal Code) through the latest post-conflict legislation (Investment Law No. 18/2021, Universities Law No. 28/2022). Each document is tagged with enactment year and amendment history.",
+      "law_refs": [
+        "SYR_LAW_84_1949_CIVIL",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "platform",
+        "corpus"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_PLATFORM_004"
+      ]
+    },
+    {
+      "id": "FAQ_PLATFORM_004",
+      "category": "platform_overview",
+      "persona": "all",
+      "question_en": "Is the legal data continuously updated?",
+      "answer_en": "The platform ingests updates from official Syrian government sources, the Official Gazette (ODD), and curated portals like The Syria Report HLP database. Ingestion pipelines are scheduled to detect new legislation and amendments.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "ingestion"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_ARCH_003"
+      ]
+    },
+    {
+      "id": "FAQ_RESEARCH_001",
+      "category": "legal_research",
+      "persona": "legal_professional",
+      "question_en": "How do I search for a specific law by number and year?",
+      "answer_en": "Use the canonical_id format: law_number-year (e.g., `84-1949` for the Civil Code). You can also search by common name, thematic tag (e.g., `criminal law`), or natural language question.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "retrieval"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_RESEARCH_002"
+      ]
+    },
+    {
+      "id": "FAQ_RESEARCH_002",
+      "category": "legal_research",
+      "persona": "legal_professional",
+      "question_en": "Can I retrieve the full Arabic text of a law?",
+      "answer_en": "Yes. Each ingested law stores the full Arabic source text where available, linked to its official government or gazette source. You can retrieve the raw text, parsed sections, or a structured summary.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "corpus",
+        "multilingual"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_RESEARCH_001"
+      ]
+    },
+    {
+      "id": "FAQ_RESEARCH_003",
+      "category": "legal_research",
+      "persona": "legal_professional",
+      "question_en": "How are related laws and cross-references surfaced?",
+      "answer_en": "Each law record contains a `related_laws` field mapping amendments, repeals, subordinate regulations, and thematically linked statutes. The RAG agent also dynamically surfaces cross-references in response to queries involving overlapping legal provisions.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "retrieval"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_RESEARCH_004"
+      ]
+    },
+    {
+      "id": "FAQ_RESEARCH_004",
+      "category": "legal_research",
+      "persona": "legal_professional",
+      "question_en": "How does the system handle laws amended multiple times?",
+      "answer_en": "Amendment chains are tracked in the `related_laws` field. The system surfaces the most recent consolidated version by default. You can explicitly request a historical version by specifying the year or amendment number.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "corpus"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_RESEARCH_003"
+      ]
+    },
+    {
+      "id": "FAQ_RESEARCH_005",
+      "category": "legal_research",
+      "persona": "legal_professional",
+      "question_en": "What is the difference between a Legislative Decree, a Law, and an Executive Order?",
+      "answer_en": "A Legislative Decree (مرسوم تشريعي) is issued by the President with the force of law without parliamentary approval. A Law (قانون) is enacted by the People's Assembly. An Executive Order (قرار تنفيذي) is issued by a minister or Council of Ministers for implementation details. The system classifies each document by instrument type.",
+      "question_ar": "ما الفرق بين المرسوم التشريعي والقانون والقرار التنفيذي؟",
+      "answer_ar": "المرسوم التشريعي يصدره رئيس الجمهورية بقوة القانون دون موافقة البرلمان. القانون يصدره مجلس الشعب. القرار التنفيذي يصدره وزير أو مجلس الوزراء لتفاصيل التنفيذ.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "corpus",
+        "legislation_types"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": []
+    },
+    {
+      "id": "FAQ_COMPLIANCE_001",
+      "category": "corporate_compliance",
+      "persona": "foreign_investor",
+      "question_en": "What company registration requirements apply to foreign investors?",
+      "answer_en": "Foreign investors can establish entities under Company Law No. 29/2011 and Investment Law No. 18/2021. Key structures include LLCs, Joint Stock Companies, and branch offices. The Investment Law provides streamlined single-window registration with specific investor protections.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021",
+        "SYR_LAW_34_2008_FOREIGN_BUSINESSES"
+      ],
+      "thematic_tags": [
+        "company_law",
+        "investment_laws",
+        "formation"
+      ],
+      "risk_level": "low",
+      "confidence": 0.95,
+      "related_faq_ids": [
+        "FAQ_INV_001",
+        "FAQ_INV_003"
+      ]
+    },
+    {
+      "id": "FAQ_COMPLIANCE_002",
+      "category": "corporate_compliance",
+      "persona": "all",
+      "question_en": "What are the key labor law obligations for employers?",
+      "answer_en": "Under Labour Law No. 17/2010, employers must comply with minimum wage, 48-hour/week maximum working hours, mandatory social insurance contributions under Social Security Law No. 24/2019, and termination notice requirements.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "employment_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.9,
+      "related_faq_ids": [
+        "FAQ_INV_003"
+      ]
+    },
+    {
+      "id": "FAQ_COMPLIANCE_003",
+      "category": "corporate_compliance",
+      "persona": "foreign_investor",
+      "question_en": "What IP protections are available for businesses?",
+      "answer_en": "IP is governed by the Intellectual Property Protection Law No. 8/2021, covering copyrights, patents, trademarks, and trade secrets. Syria is a WIPO member. The system retrieves registration procedures, protection terms, and enforcement mechanisms.",
+      "law_refs": [
+        "SYR_LAW_8_2021_IP"
+      ],
+      "thematic_tags": [
+        "intellectual_property_law"
+      ],
+      "risk_level": "low",
+      "confidence": 0.88,
+      "related_faq_ids": []
+    },
+    {
+      "id": "FAQ_COMPLIANCE_004",
+      "category": "corporate_compliance",
+      "persona": "compliance_officer",
+      "question_en": "How does the Cybercrime Law affect digital platform operators?",
+      "answer_en": "Cybercrime Law No. 17/2012 imposes obligations on digital service providers regarding data security, content moderation, and unauthorized access prevention. The system maps the law's provisions against business activities to flag applicable compliance obligations.",
+      "law_refs": [
+        "SYR_LAW_17_2012_CYBERCRIME"
+      ],
+      "thematic_tags": [
+        "criminal_law",
+        "compliance"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.85,
+      "related_faq_ids": [
+        "FAQ_COMPLIANCE_005"
+      ]
+    },
+    {
+      "id": "FAQ_COMPLIANCE_005",
+      "category": "corporate_compliance",
+      "persona": "compliance_officer",
+      "question_en": "Are there specific AML/KYC requirements in Syria?",
+      "answer_en": "Syria has AML frameworks linked to the Monetary and Credit Law No. 23/2001 and Central Bank of Syria regulations. The system surfaces applicable due diligence requirements for financial institutions, money service businesses, and regulated entities.",
+      "law_refs": [
+        "SYR_LAW_23_2001_MONETARY"
+      ],
+      "thematic_tags": [
+        "finance",
+        "compliance"
+      ],
+      "risk_level": "high",
+      "confidence": 0.82,
+      "related_faq_ids": [
+        "FAQ_NGO_002"
+      ]
+    },
+    {
+      "id": "FAQ_COMPLIANCE_006",
+      "category": "corporate_compliance",
+      "persona": "all",
+      "question_en": "What tax obligations apply to businesses?",
+      "answer_en": "The primary framework is Income Tax Law No. 24/2003. Additional obligations include customs duties under Customs Law No. 38/2006 and sector-specific levies. The system generates a summary of applicable tax instruments by entity type and industry sector.",
+      "law_refs": [
+        "SYR_LAW_24_2003_TAX"
+      ],
+      "thematic_tags": [
+        "taxation_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_INV_002"
+      ]
+    },
+    {
+      "id": "FAQ_INV_001",
+      "category": "investor_workflows",
+      "persona": "foreign_investor",
+      "question_en": "What legal protections exist for foreign investors?",
+      "answer_en": "Investment Law No. 18/2021 provides guarantees including protection from expropriation without compensation, free repatriation of profits, and equal treatment with domestic investors. Arbitration Law No. 4/2008 provides a framework for resolving investor-state and commercial disputes.",
+      "law_refs": [
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "investment_laws"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.92,
+      "related_faq_ids": [
+        "FAQ_INV_002",
+        "FAQ_INV_005"
+      ]
+    },
+    {
+      "id": "FAQ_INV_002",
+      "category": "investor_workflows",
+      "persona": "foreign_investor",
+      "question_en": "What tax incentives are available under Investment Law 18/2021?",
+      "answer_en": "Investment Law No. 18 of 2021 provides: (1) Corporate income tax exemptions ranging from 5 to 10 years depending on the sector and geographic zone; (2) Full customs duty exemptions on imported machinery, equipment, and raw materials for approved projects; (3) The right to repatriate profits, capital, and proceeds from liquidation in hard currency; (4) Protection against nationalization or expropriation without fair compensation. Projects in priority sectors (industry, tourism, agriculture, technology) or in less-developed governorates receive extended exemption periods.",
+      "question_ar": "ما الحوافز الضريبية المتاحة بموجب قانون الاستثمار 18/2021؟",
+      "answer_ar": "يوفر قانون الاستثمار رقم 18 لعام 2021: إعفاءات من ضريبة الدخل تتراوح بين 5 و10 سنوات، وإعفاءات جمركية كاملة على الآلات والمعدات المستوردة، وحق تحويل الأرباح ورأس المال بالعملة الصعبة.",
+      "law_refs": [
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "taxation_law"
+      ],
+      "risk_level": "low",
+      "confidence": 0.92,
+      "related_faq_ids": [
+        "FAQ_INV_001",
+        "FAQ_INV_003"
+      ]
+    },
+    {
+      "id": "FAQ_INV_003",
+      "category": "investor_workflows",
+      "persona": "foreign_investor",
+      "question_en": "What is the minimum capital required to establish an LLC in Syria as a foreign investor?",
+      "answer_en": "Under Legislative Decree No. 29 of 2011 (Companies Law), the minimum capital for an LLC is SYP 50,000,000 (approximately $5,000 USD at current official exchange rates). At least 40% must be deposited in a Syrian commercial bank before final registration. 100% foreign ownership is permitted under Investment Law No. 18/2021 in most sectors without requiring a local partner. Minimum 2 partners, maximum 25.",
+      "question_ar": "ما الحد الأدنى لرأس المال لتأسيس شركة ذات مسؤولية محدودة كمستثمر أجنبي؟",
+      "answer_ar": "الحد الأدنى لرأس المال 50,000,000 ليرة سورية. يجب إيداع 40% على الأقل في مصرف تجاري سوري قبل التسجيل النهائي. تُجيز ملكية أجنبية 100% بموجب قانون الاستثمار 18/2021.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "company_law",
+        "investment_laws",
+        "formation"
+      ],
+      "risk_level": "low",
+      "confidence": 0.95,
+      "related_faq_ids": [
+        "FAQ_INV_004",
+        "FAQ_COMPLIANCE_001"
+      ]
+    },
+    {
+      "id": "FAQ_INV_004",
+      "category": "investor_workflows",
+      "persona": "foreign_investor",
+      "question_en": "What is the step-by-step process to register a company in Syria?",
+      "answer_en": "Standard LLC registration (approx. 15-21 business days): 1. Reserve trade name via MITCP (~3 days). 2. Draft & notarize Articles of Association (~2 days). 3. Open Financial Record & pay stamp duty (~0.4% of capital) at Ministry of Finance (~3 days). 4. Publish in Official Gazette. 5. Deposit minimum 40% of capital in a Syrian commercial bank (~1 day). 6. Final Commercial Registration at MITCP (~5 days). 7. Register employees with Social Security Organization within 15 days of hire. Foreign personnel require work permits from the Ministry of Labour.",
+      "question_ar": "ما هي خطوات تسجيل شركة في سوريا؟",
+      "answer_ar": "تستغرق العملية 15-21 يوم عمل: 1. حجز الاسم التجاري. 2. صياغة العقد التأسيسي وتوثيقه. 3. فتح الملف المالي ودفع رسم الطابع. 4. النشر في الجريدة الرسمية. 5. إيداع 40% من رأس المال. 6. التسجيل التجاري. 7. تسجيل الموظفين.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021",
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "company_law",
+        "formation",
+        "investment_laws"
+      ],
+      "risk_level": "low",
+      "confidence": 0.93,
+      "related_faq_ids": [
+        "FAQ_INV_003",
+        "FAQ_COMPLIANCE_001"
+      ]
+    },
+    {
+      "id": "FAQ_INV_005",
+      "category": "investor_workflows",
+      "persona": "foreign_investor",
+      "question_en": "How does the real estate acquisition process work for investors?",
+      "answer_en": "Real estate transactions are governed by Real Estate Registry Law No. 33/2018 and Real Estate Development and Investment Law No. 15/2008. Foreign ownership rules and border area restrictions apply under Nationality Law No. 276/1969. The system maps the full transactional workflow including title verification, registration, and transfer requirements.",
+      "law_refs": [
+        "SYR_LAW_11_2011_FOREIGN_OWNERSHIP",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "property_law",
+        "hlp",
+        "investment_laws"
+      ],
+      "risk_level": "high",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_HLP_001",
+        "FAQ_HLP_002"
+      ]
+    },
+    {
+      "id": "FAQ_INV_006",
+      "category": "investor_workflows",
+      "persona": "foreign_investor",
+      "question_en": "Can the system generate a due diligence report?",
+      "answer_en": "Yes. The investor workflow module produces a structured due diligence summary covering applicable legal instruments, compliance gaps, HLP and security law risk flags, and cross-references to relevant regulations for a given sector, location, or asset type.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "investment_laws",
+        "compliance"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_INV_005",
+        "FAQ_HLP_002"
+      ]
+    },
+    {
+      "id": "FAQ_INV_007",
+      "category": "investor_workflows",
+      "persona": "legal_professional",
+      "question_en": "How does arbitration work for commercial disputes?",
+      "answer_en": "Arbitration Law No. 4/2008 governs both domestic and international commercial arbitration. Syria is a signatory to the New York Convention, enabling enforcement of foreign arbitral awards. The system retrieves procedural requirements, seat options, and model clause language.",
+      "law_refs": [],
+      "thematic_tags": [
+        "court_system",
+        "commercial_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.85,
+      "related_faq_ids": [
+        "FAQ_INV_001"
+      ]
+    },
+    {
+      "id": "FAQ_INV_008",
+      "category": "investor_workflows",
+      "persona": "compliance_officer",
+      "question_en": "What restrictions apply in regulated sectors (e.g., banking, media, insurance)?",
+      "answer_en": "Sector-specific restrictions are mapped from Media Law No. 108/2011, Insurance Law No. 43/2005, and Monetary and Credit Law No. 23/2001. The system generates a sector-specific regulatory map on request.",
+      "law_refs": [
+        "SYR_LAW_23_2001_MONETARY"
+      ],
+      "thematic_tags": [
+        "finance",
+        "insurance_law",
+        "compliance"
+      ],
+      "risk_level": "high",
+      "confidence": 0.85,
+      "related_faq_ids": [
+        "FAQ_COMPLIANCE_005"
+      ]
+    },
+    {
+      "id": "FAQ_ARCH_001",
+      "category": "system_architecture",
+      "persona": "all",
+      "question_en": "What metadata is stored for each law?",
+      "answer_en": "Each record includes: `canonical_id` (law_number-year), official Arabic title, English title, instrument type, enactment date, `thematic_tags`, `subtopic`, `summary_en`, `summary_ar`, source URL, source type, `related_laws`, and ingestion timestamp.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_ARCH_002"
+      ]
+    },
+    {
+      "id": "FAQ_ARCH_002",
+      "category": "system_architecture",
+      "persona": "all",
+      "question_en": "What does 'agentic RAG' mean in this context?",
+      "answer_en": "The system doesn't just retrieve text chunks — an AI agent decomposes multi-part legal questions, retrieves relevant law fragments, synthesizes cross-document reasoning, and invokes specialized sub-agents (compliance checker, risk flag agent) before generating a final structured answer.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_ARCH_003",
+        "FAQ_ARCH_005"
+      ]
+    },
+    {
+      "id": "FAQ_ARCH_003",
+      "category": "system_architecture",
+      "persona": "all",
+      "question_en": "How is the system 'decoupled'?",
+      "answer_en": "The ingestion pipeline, vector store, retrieval layer, LLM reasoning layer, and frontend are independently deployable services. The legal corpus can be updated without redeploying the UI, and the retrieval model can be swapped without modifying the ingestion pipeline.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_ARCH_002"
+      ]
+    },
+    {
+      "id": "FAQ_ARCH_004",
+      "category": "system_architecture",
+      "persona": "all",
+      "question_en": "What happens when a query spans multiple legal domains?",
+      "answer_en": "The agent decomposes the query into domain-specific sub-questions, retrieves relevant documents from each domain's index partition, and synthesizes a unified response with citations to each applicable law, each identified by its `canonical_id` and source.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform",
+        "retrieval"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_ARCH_002",
+        "FAQ_ARCH_005"
+      ]
+    },
+    {
+      "id": "FAQ_ARCH_005",
+      "category": "system_architecture",
+      "persona": "all",
+      "question_en": "How are hallucinations prevented?",
+      "answer_en": "All answers are grounded in retrieved source documents — the LLM cannot generate information not present in the corpus. Each statement links to a specific law record. If no relevant document is found, the system returns a 'no data found' response rather than fabricating an answer.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_ARCH_002"
+      ]
+    },
+    {
+      "id": "FAQ_ARCH_006",
+      "category": "system_architecture",
+      "persona": "all",
+      "question_en": "Can I export research outputs or compliance reports?",
+      "answer_en": "Yes. Research outputs, due diligence summaries, and compliance checklists can be exported as structured JSON, Markdown, or PDF. Each export includes canonical law citations and source metadata for auditing and legal review.",
+      "law_refs": [],
+      "thematic_tags": [
+        "platform"
+      ],
+      "risk_level": "low",
+      "confidence": 1.0,
+      "related_faq_ids": [
+        "FAQ_INV_006"
+      ]
+    },
+    {
+      "id": "FAQ_HLP_001",
+      "category": "hlp",
+      "persona": "foreign_investor",
+      "question_en": "What are the key risks flagged by the HLP legal corpus?",
+      "answer_en": "Key flags include: nullification of property registrations in former non-government areas (Legislative Decree No. 11/2016), Development Zone laws (Law No. 10/2018 and Decree No. 66/2012) enabling displacement-linked expropriation, and the asset seizure law for individuals deemed security threats. All real estate due diligence must screen for active expropriation zone designations.",
+      "question_ar": "ما هي المخاطر الرئيسية التي يرصدها سجل قانون الإسكان والأراضي والملكية؟",
+      "answer_ar": "تشمل المخاطر الرئيسية: قوانين مناطق التطوير (القانون 10/2018 والمرسوم 66/2012) التي تتيح نزع الملكية المرتبط بالتهجير، وإبطال تسجيلات الملكية في المناطق السابقة خارج سيطرة الحكومة.",
+      "law_refs": [
+        "SYR_LAW_10_2018",
+        "SYR_DECREE_66_2012"
+      ],
+      "thematic_tags": [
+        "hlp",
+        "property_law",
+        "property_restitution"
+      ],
+      "risk_level": "high",
+      "confidence": 0.92,
+      "related_faq_ids": [
+        "FAQ_HLP_002",
+        "FAQ_HLP_003",
+        "FAQ_INV_005"
+      ]
+    },
+    {
+      "id": "FAQ_HLP_002",
+      "category": "hlp",
+      "persona": "diaspora_returnee",
+      "question_en": "My family home was seized or demolished under Decree 66/2012 or Law 10/2018. What are my rights?",
+      "question_ar": "تم الاستيلاء على منزل عائلتي أو هدمه بموجب المرسوم 66/2012 أو القانون رقم 10/2018. ما هي حقوقي؟",
+      "answer_en": "Decree No. 66 of 2012 authorized expropriation of areas designated for urban redevelopment without requiring individual notification to displaced residents. Law No. 10 of 2018 extended this, allowing municipalities to create redevelopment zones where former residents must file ownership claims within strict deadlines (typically 30 days) or lose their right to in-kind restitution. If the deadline has passed, affected parties may only be entitled to financial compensation, not return of the property. Diaspora returnees should immediately consult the relevant municipality's real estate registry (السجل العقاري) and file through a notarized power of attorney.",
+      "answer_ar": "خوّل المرسوم 66/2012 نزع الملكية دون إخطار السكان النازحين. وسّع القانون 10/2018 هذا النطاق؛ إذ يجب على السكان السابقين تقديم مطالبات الملكية ضمن مهل صارمة وإلا فقدوا حق التعويض العيني.",
+      "law_refs": [
+        "SYR_DECREE_66_2012",
+        "SYR_LAW_10_2018"
+      ],
+      "thematic_tags": [
+        "hlp",
+        "property_law",
+        "property_restitution",
+        "displacement"
+      ],
+      "risk_level": "high",
+      "confidence": 0.85,
+      "related_faq_ids": [
+        "FAQ_HLP_003",
+        "FAQ_HLP_004"
+      ]
+    },
+    {
+      "id": "FAQ_HLP_003",
+      "category": "hlp",
+      "persona": "diaspora_returnee",
+      "question_en": "What documents do I need to prove property ownership if the original title deed was lost or destroyed?",
+      "question_ar": "ما الوثائق اللازمة لإثبات ملكية العقار إذا ضاع صك الملكية الأصلي؟",
+      "answer_en": "Under Syrian property registration law, alternative evidence of ownership may include: (1) an extract from the real estate registry at the Directorate of Real Estate Affairs; (2) a court judgment confirming ownership; (3) notarized witness testimony; (4) historical utility bills or tax receipts linked to the property. Given widespread destruction of records since 2011, UNHCR and NRC have published guidance on alternative documentation procedures. The Ministry of Justice civil status departments in some governorates also accept sworn declarations.",
+      "answer_ar": "تشمل البدائل المقبولة: مستخرج من السجل العقاري، أو حكم قضائي بإثبات الملكية، أو شهادة شهود موثقة، أو فواتير مرافق تاريخية.",
+      "law_refs": [
+        "SYR_LAW_10_2018",
+        "SYR_DECREE_66_2012"
+      ],
+      "thematic_tags": [
+        "hlp",
+        "property_law",
+        "documentation",
+        "property_restitution"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.8,
+      "related_faq_ids": [
+        "FAQ_HLP_002",
+        "FAQ_HLP_004"
+      ]
+    },
+    {
+      "id": "FAQ_HLP_004",
+      "category": "hlp",
+      "persona": "ngo_humanitarian",
+      "question_en": "Does Law No. 10/2018 apply in all Syrian governorates, or only in specific areas?",
+      "question_ar": "هل ينطبق القانون 10/2018 في جميع المحافظات السورية أم في مناطق محددة فقط؟",
+      "answer_en": "Law No. 10 of 2018 applies nationally but is operationally implemented on a zone-by-zone basis. A zone is only activated when a local administrative unit formally proposes it for redevelopment and the Council of Ministers approves it. Once a zone is gazetted, former residents must file claims within the specified deadline. Implementation has been most active in Damascus, Homs, and Aleppo — including Qaboun, Barzeh, and Harasta — but can be extended to any area.",
+      "answer_ar": "يُطبَّق القانون 10/2018 وطنياً لكن منطقةً بمنطقة عند موافقة مجلس الوزراء. كان التطبيق أكثر نشاطاً في دمشق وحمص وحلب.",
+      "law_refs": [
+        "SYR_LAW_10_2018"
+      ],
+      "thematic_tags": [
+        "hlp",
+        "property_restitution",
+        "displacement",
+        "administrative"
+      ],
+      "risk_level": "high",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_HLP_002",
+        "FAQ_HLP_005"
+      ]
+    },
+    {
+      "id": "FAQ_HLP_005",
+      "category": "hlp",
+      "persona": "ngo_humanitarian",
+      "question_en": "Can a foreign investor purchase real estate in Syria?",
+      "question_ar": "هل يمكن للمستثمر الأجنبي شراء عقارات في سوريا؟",
+      "answer_en": "Generally, non-Syrians face restrictions on acquiring freehold real estate under Law No. 11/2011. However, foreign investors operating under Investment Law No. 18/2021 may own property necessary for their registered investment project. Nationals of Arab League member states may have broader rights under bilateral agreements. Always verify the property is not subject to expropriation orders under Decree No. 66/2012 or Law No. 10/2018.",
+      "answer_ar": "يواجه غير السوريين قيوداً على تملك العقارات بموجب القانون 11/2011. غير أن المستثمرين الأجانب بموجب قانون الاستثمار 18/2021 يمكنهم تملك العقارات اللازمة لمشاريعهم.",
+      "law_refs": [
+        "SYR_LAW_11_2011_FOREIGN_OWNERSHIP",
+        "SYR_LAW_18_2021",
+        "SYR_DECREE_66_2012",
+        "SYR_LAW_10_2018"
+      ],
+      "thematic_tags": [
+        "property_law",
+        "hlp",
+        "foreign_ownership",
+        "investment_laws"
+      ],
+      "risk_level": "high",
+      "confidence": 0.9,
+      "related_faq_ids": [
+        "FAQ_HLP_003",
+        "FAQ_INV_005"
+      ]
+    },
+    {
+      "id": "FAQ_NGO_001",
+      "category": "persona_ngo",
+      "persona": "ngo_humanitarian",
+      "question_en": "What is the legal framework for international NGOs operating in Syria?",
+      "question_ar": "ما الإطار القانوني للمنظمات غير الحكومية الدولية العاملة في سوريا؟",
+      "answer_en": "International NGOs must register with the Ministry of Social Affairs and Labour (MoSAL) under Legislative Decree No. 93 of 1958 (Law on Associations). In practice, many operate under: (1) a MoSAL MoU; (2) a partnership framework with SARC (Syrian Arab Red Crescent); or (3) under the UN umbrella with OCHA coordination. All fund transfers are subject to Central Bank of Syria approval and sanctions compliance.",
+      "answer_ar": "يجب على المنظمات غير الحكومية الدولية التسجيل لدى وزارة الشؤون الاجتماعية والعمل بموجب المرسوم التشريعي 93/1958. تعمل كثير منها بموجب مذكرة تفاهم أو إطار شراكة مع الهلال الأحمر العربي السوري.",
+      "law_refs": [
+        "SYR_LAW_93_1958_ASSOCIATIONS"
+      ],
+      "thematic_tags": [
+        "ngo",
+        "administrative",
+        "compliance"
+      ],
+      "risk_level": "high",
+      "confidence": 0.78,
+      "related_faq_ids": [
+        "FAQ_HLP_005",
+        "FAQ_NGO_002"
+      ]
+    },
+    {
+      "id": "FAQ_NGO_002",
+      "category": "persona_ngo",
+      "persona": "ngo_humanitarian",
+      "question_en": "Are humanitarian aid transfers to Syria subject to sanctions exemptions?",
+      "question_ar": "هل تخضع تحويلات المساعدات الإنسانية إلى سوريا لاستثناءات من العقوبات؟",
+      "answer_en": "Yes. OFAC General License 4A authorizes personal remittances, NGO activities, and exportation of goods related to personal consumption, agricultural commodities, medicine, and medical devices to Syria. The EU Syria sanctions framework similarly carves out humanitarian aid. However: (1) these exemptions do not cover SDN-designated individuals or entities; (2) banks may still decline transfers on risk-management grounds ('de-risking'). NGOs should obtain a legal opinion and consider applying for a specific OFAC license for larger programs.",
+      "answer_ar": "نعم. يُجيز الترخيص العام OFAC 4A أنشطة المنظمات غير الحكومية والسلع الإنسانية لسوريا. لكن لا تغطي هذه الاستثناءات الأطراف المدرجة على قوائم الحظر.",
+      "law_refs": [],
+      "thematic_tags": [
+        "compliance",
+        "ngo",
+        "sanctions"
+      ],
+      "risk_level": "high",
+      "confidence": 0.82,
+      "related_faq_ids": [
+        "FAQ_NGO_001"
+      ]
+    },
+    {
+      "id": "FAQ_DIA_001",
+      "category": "persona_diaspora",
+      "persona": "diaspora_returnee",
+      "question_en": "Can a Syrian diaspora member return and reclaim their Syrian nationality?",
+      "question_ar": "هل يمكن لأحد أبناء المغتربين السوريين العودة واستعادة الجنسية السورية؟",
+      "answer_en": "Syrian nationality is governed by Legislative Decree No. 276 of 1969. Syrian nationals who acquired foreign citizenship do not automatically lose Syrian nationality unless they formally renounced it. Diaspora Syrians can generally return on their Syrian passport. However, individuals who left after 2011 may face complications including military service obligations (if male and of service age) or security clearance requirements. The current transition government has signaled amnesty policies, but formal decrees should be verified before return.",
+      "answer_ar": "تحكم الجنسية السورية المرسوم التشريعي 276/1969. لا يفقد السوريون جنسيتهم تلقائياً باكتساب جنسية أجنبية. قد يواجه من غادروا بعد 2011 إشكاليات تتعلق بالخدمة العسكرية.",
+      "law_refs": [
+        "SYR_LAW_276_1969_NATIONALITY"
+      ],
+      "thematic_tags": [
+        "nationality_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.8,
+      "related_faq_ids": [
+        "FAQ_DIA_002"
+      ]
+    },
+    {
+      "id": "FAQ_DIA_002",
+      "category": "persona_diaspora",
+      "persona": "diaspora_returnee",
+      "question_en": "Can a Syrian returnee invest under Law 18/2021 on the same terms as a resident Syrian?",
+      "question_ar": "هل يمكن للسوري العائد الاستثمار بموجب القانون 18/2021 بنفس شروط السوري المقيم؟",
+      "answer_en": "Yes. Investment Law No. 18/2021 does not distinguish between resident and diaspora Syrians for investment eligibility. A Syrian national holding Syrian citizenship — regardless of residence status — may establish a project under Law 18 and benefit from all incentives including tax holidays, customs exemptions, and profit repatriation rights. Diaspora investors may appoint a local representative (وكيل) through the Syrian Investment Agency (SIA) registration process.",
+      "answer_ar": "نعم. لا يميز قانون الاستثمار 18/2021 بين السوريين المقيمين والمغتربين. يمكن للمواطن السوري - بصرف النظر عن وضع إقامته - إنشاء مشروع استثماري والاستفادة من جميع الحوافز.",
+      "law_refs": [
+        "SYR_LAW_18_2021",
+        "SYR_DECREE_29_2011"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "nationality_law",
+        "company_law"
+      ],
+      "risk_level": "low",
+      "confidence": 0.9,
+      "related_faq_ids": [
+        "FAQ_DIA_001",
+        "FAQ_INV_003"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_TRADE_001",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Trade / Import-Export Company",
+      "question_en": "I am a foreign investor. What do I need to establish a trading company (import/export) in Syria?",
+      "question_ar": "أنا مستثمر أجنبي. ما الذي أحتاجه لتأسيس شركة تجارية (استيراد/تصدير) في سوريا؟",
+      "answer_en": "**Legal Structure:** LLC (شركة ذات مسؤولية محدودة) under Decree 29/2011 is the standard choice.\n\n**Capital:** Minimum SYP 50,000,000 (~$5,000 USD). 40% must be deposited upfront.\n\n**Foreign Ownership:** 100% permitted under Investment Law 18/2021 — no local partner required.\n\n**Key Licenses & Permits:**\n- Commercial Registration (السجل التجاري) via MITCP\n- Import License from the Ministry of Economy and Foreign Trade\n- Export License if exporting Syrian goods\n- Customs registration with the Syrian Customs Directorate\n- Tax ID from Ministry of Finance (VAT/income tax registration)\n\n**Restricted Goods:** Some goods (petroleum, pharmaceuticals, weapons, dual-use items) require additional ministry authorizations.\n\n**Employment:** Priority hiring of Syrian nationals; foreign staff require work permits from Ministry of Labour.\n\n**Estimated Time:** 15–21 business days for incorporation; import/export licenses add 7–14 days.\n\n**Primary Law:** Decree 29/2011 (Companies), Law 18/2021 (Investment), Commercial Code.",
+      "answer_ar": "**الهيكل القانوني:** شركة ذات مسؤولية محدودة بموجب المرسوم 29/2011.\n\n**رأس المال:** الحد الأدنى 50,000,000 ليرة سورية، يُودع 40% منها مسبقاً.\n\n**التراخيص الرئيسية:** التسجيل التجاري، رخصة الاستيراد من وزارة الاقتصاد، التسجيل الجمركي، الرقم الضريبي.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "company_law",
+        "commercial_law",
+        "investment_laws",
+        "formation",
+        "import_export"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.92,
+      "related_faq_ids": [
+        "FAQ_INV_003",
+        "FAQ_INV_004",
+        "FAQ_ACT_FI_TRADE_002"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_TRADE_002",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Trade / Import-Export Company",
+      "question_en": "Are there prohibited or restricted goods categories for a foreign-owned trading company in Syria?",
+      "question_ar": "هل توجد بضائع محظورة أو مقيدة لشركة تجارية مملوكة لأجنبي في سوريا؟",
+      "answer_en": "Yes. Restricted/prohibited categories include:\n- **Petroleum & energy products**: Require Ministry of Petroleum authorization\n- **Pharmaceuticals & medical devices**: Require Ministry of Health registration and import approval\n- **Agricultural inputs** (pesticides, seeds): Require Ministry of Agriculture approval\n- **Weapons, explosives, dual-use goods**: Strictly prohibited for private import without security ministry authorization\n- **Luxury goods & vehicles**: Subject to high customs duties and periodic import ban orders\n- **Cultural artifacts**: Export is prohibited under the Law on the Protection of Antiquities\n\nAdditionally, all trade must comply with international sanctions regimes (OFAC, EU, UN) restricting transactions with designated persons and entities.",
+      "answer_ar": "تشمل الفئات المقيدة: المنتجات النفطية والطاقة (تتطلب إذن وزارة النفط)، والأدوية (تتطلب تسجيلاً في وزارة الصحة)، والمدخلات الزراعية، والأسلحة (محظورة). كما يجب الامتثال لأنظمة العقوبات الدولية.",
+      "law_refs": [
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "compliance",
+        "import_export"
+      ],
+      "risk_level": "high",
+      "confidence": 0.85,
+      "related_faq_ids": [
+        "FAQ_ACT_FI_TRADE_001",
+        "FAQ_NGO_002"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_FACTORY_001",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Manufacturing Factory",
+      "question_en": "What are the requirements to establish a manufacturing factory in Syria as a foreign investor?",
+      "question_ar": "ما متطلبات تأسيس مصنع في سوريا كمستثمر أجنبي؟",
+      "answer_en": "**Legal Structure:** LLC or Joint-Stock Company (JSC). Industrial investment projects above SYP 15M typically qualify for Investment Law 18/2021 benefits.\n\n**Capital:** Minimum SYP 50,000,000 for LLC; no statutory ceiling. Capital size determines tax holiday duration.\n\n**Registration Path (Two-Track):**\n- **Standard Track**: MITCP commercial registration + Ministry of Industry license\n- **Investment Track (Recommended)**: Register with Syrian Investment Agency (SIA) → receive investment certificate → enjoy tax holiday + customs exemption on machinery\n\n**Industrial License:** Required from the Ministry of Industry. Application includes: production plan, environmental impact assessment, site plan.\n\n**Industrial Zone:** Location must comply with zoning regulations. Industrial cities (Sheikh Najjar, Adra, Hassia, Homs) offer infrastructure and reduced utility costs.\n\n**Environmental Permit:** Mandatory from Ministry of Environment depending on production type.\n\n**Employment:** Nationals must constitute the majority of the workforce. Technical specialists may be brought on work permits.\n\n**Customs:** 100% exemption on imported machinery and raw materials for SIA-registered projects.\n\n**Tax Holiday:** 5–10 years corporate tax exemption under Law 18/2021 depending on sector and zone.",
+      "answer_ar": "**الهيكل القانوني:** شركة ذات مسؤولية محدودة أو مساهمة.\n\n**مسار التسجيل المُوصى به:** التسجيل لدى هيئة الاستثمار السورية (SIA) للحصول على شهادة استثمار تمنح إعفاء ضريبياً وجمركياً.\n\n**الترخيص الصناعي:** مطلوب من وزارة الصناعة، يشمل خطة الإنتاج وتقييم الأثر البيئي.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "company_law",
+        "formation",
+        "manufacturing"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.9,
+      "related_faq_ids": [
+        "FAQ_ACT_FI_FACTORY_002",
+        "FAQ_INV_002"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_FACTORY_002",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Manufacturing Factory",
+      "question_en": "Which industrial cities or free zones are available in Syria, and what are their advantages?",
+      "question_ar": "ما المناطق الصناعية أو المناطق الحرة المتاحة في سوريا وما مزاياها؟",
+      "answer_en": "**Industrial Cities:** Sheikh Najjar (Aleppo), Adra (Damascus), Hassia (Homs), Latakia Industrial City — offer ready infrastructure, shared utilities, and reduced land costs.\n\n**Free Zones:** Syria operates free trade zones in Damascus, Aleppo, Latakia, Tartus — goods in free zones are exempt from customs until entering domestic market.\n\n**Key Advantages (Industrial City):**\n- Pre-serviced industrial land\n- Proximity to logistics networks\n- Extended Law 18 tax holiday in designated development zones\n\n**Key Advantages (Free Zone):**\n- 100% customs exemption on goods stored/processed within the zone\n- Re-export without Syrian customs duties\n- No corporate income tax on profits from free zone operations\n\n**Application:** Industrial city plots allocated through the Industrial Cities Authority (هيئة المدن الصناعية); free zone licenses through the Free Zones Authority.",
+      "answer_ar": "تشمل المدن الصناعية: الشيخ نجار (حلب)، عدرا (دمشق)، حسياء (حمص). توفر المناطق الحرة إعفاء جمركياً كاملاً وإعادة تصدير دون رسوم جمركية سورية.",
+      "law_refs": [
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "manufacturing",
+        "free_zone"
+      ],
+      "risk_level": "low",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_ACT_FI_FACTORY_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_FARM_001",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Agricultural Farm / Agribusiness",
+      "question_en": "Can a foreign investor establish or own a farm in Syria? What are the conditions?",
+      "question_ar": "هل يمكن للمستثمر الأجنبي تأسيس أو تملك مزرعة في سوريا؟ وما الشروط؟",
+      "answer_en": "**Ownership Restriction:** Non-Syrians generally cannot own agricultural land directly under Law No. 11/2011. However:\n- Long-term lease agreements (up to 99 years) are available\n- Investment Law 18/2021 may permit land use rights for registered agricultural investment projects\n- Arab nationals may have broader rights under bilateral treaties\n\n**Legal Structure:** A Syrian agricultural LLC (شركة زراعية ذات مسؤولية محدودة) is the standard vehicle. A foreign investor can own 100% of the company under Law 18, even if the land itself must be leased.\n\n**Licenses Required:**\n- Agricultural activity registration with Ministry of Agriculture and Agrarian Reform\n- Water extraction permit (if using groundwater wells)\n- Pesticide/fertilizer import permit (Ministry of Agriculture)\n- Export certificate for agricultural produce\n\n**Employment:** Syrian agricultural workers must be given priority. Agricultural employees are subject to Labour Law No. 17/2010.\n\n**Investment Law Benefits:** Agriculture is a priority sector — extended tax holiday (7–10 years), customs exemption on imported agricultural machinery.\n\n**Land Registry:** Any lease agreement must be registered with the real estate registry (السجل العقاري) to be legally enforceable.",
+      "answer_ar": "لا يمكن لغير السوريين تملك الأراضي الزراعية مباشرةً، لكن يمكن استئجارها طويل الأمد. يمكن تأسيس شركة زراعية ذات مسؤولية محدودة بملكية أجنبية 100% بموجب قانون 18/2021. الزراعة قطاع أولوي يمنح إعفاءً ضريبياً ممتداً.",
+      "law_refs": [
+        "SYR_LAW_11_2011_FOREIGN_OWNERSHIP",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "property_law",
+        "agriculture"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.87,
+      "related_faq_ids": [
+        "FAQ_HLP_005",
+        "FAQ_INV_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_HOTEL_001",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Hotel / Restaurant / Hospitality",
+      "question_en": "What licenses and conditions apply to a foreign investor opening a hotel or restaurant in Syria?",
+      "question_ar": "ما التراخيص والشروط المطلوبة لفتح فندق أو مطعم كمستثمر أجنبي في سوريا؟",
+      "answer_en": "**Legal Structure:** LLC or JSC. Tourism is classified as a priority sector under Investment Law 18/2021.\n\n**Classification License:** Hotels must be classified by the Ministry of Tourism (1-star to 5-star). Classification determines mandatory service standards and staff ratios.\n\n**Licenses Required:**\n- Tourism establishment license (Ministry of Tourism)\n- Commercial registration (MITCP)\n- Food safety license (Ministry of Health) — mandatory for any food service operation\n- Municipality business license (بلدية)\n- Fire safety certificate (Civil Defense / الدفاع المدني)\n- Alcohol license from Ministry of Interior (if serving alcohol — separate permit required)\n\n**Building:** Must comply with zoning and construction codes. Heritage areas in Damascus Old City and Aleppo Old City have additional building restrictions.\n\n**Staff:** Hospitality staff serving foreign guests may be required to demonstrate language proficiency. Majority must be Syrian nationals.\n\n**Investment Law Benefits:** Tourism sector qualifies for 5–7 year tax holiday under Law 18/2021.",
+      "answer_ar": "السياحة قطاع أولوي بموجب قانون 18/2021. تتطلب الفنادق ترخيص تصنيف من وزارة السياحة، وترخيص سلامة غذائية من وزارة الصحة، وترخيص بلدي وشهادة دفاع مدني.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "tourism",
+        "company_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_ACT_FI_TRADE_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_TECH_001",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Technology / Software Company",
+      "question_en": "What are the requirements for a foreign investor to establish a technology or software company in Syria?",
+      "question_ar": "ما متطلبات تأسيس شركة تكنولوجيا أو برمجيات في سوريا كمستثمر أجنبي؟",
+      "answer_en": "**Legal Structure:** LLC is standard. Technology is encouraged under Investment Law 18/2021.\n\n**Capital:** Minimum SYP 50,000,000 (LLC). No sector-specific minimum above the general threshold.\n\n**Licenses Required:**\n- Commercial registration (MITCP)\n- Tax ID (Ministry of Finance)\n- Telecom/internet service licenses (if providing connectivity services): from the Syrian Telecommunications and Post Regulatory Authority (SATRA)\n- Data center licenses (if operating server infrastructure)\n\n**Cybercrime Compliance:** Digital platform operators must comply with Cybercrime Law No. 17/2012 — data security, content controls, and government access obligations.\n\n**Sanctions Risk:** Software exports to Syria from the US and EU are subject to sanctions. US persons should verify OFAC General Licenses for software and internet services. EAR export controls may apply to certain software categories.\n\n**Remote Hiring:** If hiring Syrian developers remotely from abroad, OFAC and EU sanctions may restrict payment flows. Humanitarian/commercial derogations exist but must be verified.\n\n**Investment Law Benefits:** Technology qualifies for tax holiday; customs exemption on imported IT equipment.",
+      "answer_ar": "التكنولوجيا مشجَّعة بموجب قانون الاستثمار 18/2021. تتطلب الشركات التقنية تسجيلاً تجارياً ورقماً ضريبياً. مشغلو الاتصالات يحتاجون ترخيصاً من هيئة الاتصالات. يجب الامتثال لقانون الجرائم المعلوماتية 17/2012.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021",
+        "SYR_LAW_17_2012_CYBERCRIME"
+      ],
+      "thematic_tags": [
+        "investment_laws",
+        "company_law",
+        "compliance",
+        "technology"
+      ],
+      "risk_level": "high",
+      "confidence": 0.83,
+      "related_faq_ids": [
+        "FAQ_COMPLIANCE_004",
+        "FAQ_NGO_002"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_FI_REALESTATE_001",
+      "category": "activity_specific",
+      "persona": "foreign_investor",
+      "activity": "Real Estate Development",
+      "question_en": "What are the conditions for a foreign investor to invest in real estate development in Syria?",
+      "question_ar": "ما الشروط اللازمة للمستثمر الأجنبي للاستثمار في التطوير العقاري في سوريا؟",
+      "answer_en": "**Permitted Structure:** Real estate development (construction and sale/lease of buildings) is permitted for foreign investors through a Syrian LLC registered for real estate activities.\n\n**Key Distinction:** A foreign investor can develop and sell real estate (through a company) but cannot personally hold title to land under Law 11/2011. The development company (as a Syrian registered entity) can hold property rights.\n\n**Applicable Laws:**\n- Real Estate Development Law No. 15/2008: governs off-plan sales, developer obligations, escrow accounts\n- Law 18/2021: investment incentives for tourism and residential development\n- Law 10/2018 and Decree 66/2012: RISK — screen any target plot for active redevelopment zone designation\n\n**Licenses Required:**\n- Real estate developer registration with Ministry of Public Works and Housing\n- Construction permit from local municipality (رخصة بناء)\n- Engineering plans approved by Syndicate of Engineers (نقابة المهندسين)\n- Environmental clearance (large projects)\n\n**Off-Plan Sales:** Developers selling units before completion must use an escrow account (حساب ضمان) per Law 15/2008.\n\n**HLP Risk:** Always conduct title search to verify no expropriation order under Law 10/2018 affects the plot.",
+      "answer_ar": "يمكن للمستثمر الأجنبي التطوير العقاري عبر شركة سورية مسجلة. يُميز القانون بين تملك الشركة للعقار وتملك الفرد الأجنبي له. يجب التحقق من خلو الأرض من أوامر الاستملاك بموجب القانون 10/2018.",
+      "law_refs": [
+        "SYR_LAW_18_2021",
+        "SYR_LAW_10_2018",
+        "SYR_DECREE_66_2012",
+        "SYR_LAW_11_2011_FOREIGN_OWNERSHIP"
+      ],
+      "thematic_tags": [
+        "property_law",
+        "hlp",
+        "investment_laws",
+        "company_law"
+      ],
+      "risk_level": "high",
+      "confidence": 0.87,
+      "related_faq_ids": [
+        "FAQ_HLP_001",
+        "FAQ_HLP_002",
+        "FAQ_INV_005"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_TRADE_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Trade Shop (Retail / Wholesale)",
+      "question_en": "I am a Syrian national and I want to open a trade shop (retail/wholesale). What do I need?",
+      "question_ar": "أنا مواطن سوري وأريد فتح محل تجاري (مفرق/جملة). ما الذي أحتاجه؟",
+      "answer_en": "**Business Structure Options:**\n- **Individual Trader (تاجر منفرد):** Simplest — register yourself as an individual merchant in the Commercial Register. No minimum capital required.\n- **LLC (شركة ذات مسؤولية محدودة):** More protection; minimum SYP 50,000,000 capital; at least 2 partners.\n\n**Steps for Individual Merchant Registration:**\n1. Register in the Commercial Register at MITCP (~3 days)\n2. Obtain a Trade Name (اسم تجاري) if operating under a brand\n3. Register for Tax ID at Ministry of Finance\n4. Obtain Municipality Business License (إجازة بلدية) from local municipality\n5. Register with the Chamber of Commerce (غرفة التجارة)\n\n**Retail-Specific:**\n- Goods subject to price controls (bread, fuel, medicine) require compliance with Ministry of Internal Trade price regulations\n- Food shops require food safety inspection and periodic renewal\n\n**Tax:** Individual traders are subject to income tax on profits (schedular taxation). Keep proper bookkeeping.\n\n**Estimated Time:** 5–10 days for individual merchant registration.",
+      "answer_ar": "يمكن التسجيل كتاجر منفرد (أبسط) أو تأسيس شركة ذات مسؤولية محدودة. يتطلب التاجر المنفرد: تسجيلاً تجارياً، رخصة بلدية، وتسجيلاً ضريبياً وعضوية في غرفة التجارة.",
+      "law_refs": [
+        "SYR_DECREE_29_2011"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "company_law",
+        "formation"
+      ],
+      "risk_level": "low",
+      "confidence": 0.93,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_TRADE_002"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_TRADE_002",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Trade Shop (Retail / Wholesale)",
+      "question_en": "What ongoing obligations does a Syrian retail/trade business have (taxes, renewals, social security)?",
+      "question_ar": "ما الالتزامات المستمرة على التاجر السوري (ضرائب، تجديدات، تأمينات اجتماعية)؟",
+      "answer_en": "**Annual Tax Filing:** Income tax return must be filed with Ministry of Finance annually. Individual traders pay on net profit at progressive rates.\n\n**VAT:** Businesses meeting the turnover threshold must register for and collect value-added tax per Taxation Law.\n\n**Social Security:** If employing staff, register with the Social Security Organization within 15 days of the first hire. Monthly contributions: employer 14%, employee 7% of wage.\n\n**Commercial Registration Renewal:** Must be renewed annually at MITCP.\n\n**Municipality License Renewal:** Annual renewal of the business operating license at the local municipality.\n\n**Chamber of Commerce:** Annual membership fee payable to the relevant Chamber of Commerce.\n\n**Price Compliance:** For goods under price control, maintain documented pricing records subject to inspection by Ministry of Internal Trade.",
+      "answer_ar": "الالتزامات المستمرة: تقديم إقرار ضريبي سنوي، دفع الاشتراكات للمؤسسة العامة للتأمينات الاجتماعية (14% صاحب عمل + 7% موظف)، تجديد السجل التجاري والرخصة البلدية سنوياً.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "taxation_law",
+        "employment_law",
+        "commercial_law"
+      ],
+      "risk_level": "low",
+      "confidence": 0.9,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_TRADE_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_CARPENTRY_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Carpentry Workshop (نجارة)",
+      "question_en": "I am a Syrian national and I want to open a carpentry workshop. What licenses and conditions are required?",
+      "question_ar": "أنا مواطن سوري وأريد فتح ورشة نجارة. ما التراخيص والشروط المطلوبة؟",
+      "answer_en": "**Business Type:** Classified as a small artisanal/industrial enterprise (منشأة حرفية صغيرة).\n\n**Registration Options:**\n- Individual craftsman (حرفي منفرد) — simplest and most common\n- LLC if scaling up with significant investment\n\n**Required Licenses & Registrations:**\n1. **Craftsman Registration**: Register with the Federation of Syrian Craftsmen (اتحاد الحرفيين السوريين) — mandatory for all artisanal workshops\n2. **Municipality Business License (رخصة بلدية):** From the local municipality; must state the activity as 'carpentry workshop'\n3. **Industrial/Artisanal Workshop License**: From the Ministry of Industry or local Industrial Directorate for workshops using mechanical tools/machinery\n4. **Fire Safety Certificate**: Civil Defense (الدفاع المدني) inspection — mandatory for any workshop using flammable materials (wood, varnishes, adhesives)\n5. **Tax ID**: Registration with the Ministry of Finance for profit tax\n\n**Location Zoning:** Workshops with noise-generating machinery must be located in designated industrial or commercial zones, not in residential areas.\n\n**Workers:** Must register employees with Social Security. Apprentices under 18 subject to specific child labour provisions of Labour Law 17/2010.\n\n**Estimated Time:** 7–14 days for full licensing.",
+      "answer_ar": "ورشة النجارة منشأة حرفية. تتطلب: تسجيلاً في اتحاد الحرفيين السوريين، رخصة بلدية، ترخيص ورشة حرفية من مديرية الصناعة، شهادة سلامة من الدفاع المدني، وتسجيلاً ضريبياً.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "employment_law",
+        "crafts",
+        "formation"
+      ],
+      "risk_level": "low",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_ALUMINIUM_001",
+        "FAQ_ACT_SYR_TRADE_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_ALUMINIUM_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Aluminium Fabrication Workshop (ألمنيوم)",
+      "question_en": "I want to open an aluminium fabrication workshop in Syria. What are the specific requirements?",
+      "question_ar": "أريد فتح ورشة ألمنيوم في سوريا. ما المتطلبات المحددة؟",
+      "answer_en": "**Classification:** Aluminium fabrication (cutting, welding, window/door frame manufacturing) is classified as a metalwork artisanal enterprise (حرفة معدنية).\n\n**Required Licenses & Registrations:**\n1. **Craftsman Registration**: Federation of Syrian Craftsmen (metalwork section)\n2. **Municipality Business License (رخصة بلدية):** Specify activity as 'aluminium fabrication'\n3. **Industrial Workshop License**: Ministry of Industry/Local Industrial Directorate — required due to use of cutting and welding machinery\n4. **Fire & Safety Certificate**: Mandatory — aluminium welding creates fire/fume hazards\n5. **Tax ID**: Ministry of Finance\n\n**Zoning:** Must be in an industrial or commercial zone — not a residential area. Check municipality zoning maps.\n\n**Raw Materials:** Aluminium ingots and profiles are traded commercially; no special import license needed for domestic purchase. If importing directly, a commercial import license from Ministry of Economy is required.\n\n**Workers:** Social Security registration mandatory. Welding staff may require a vocational certification recognized by the Ministry of Labour.\n\n**Environmental/Safety:** Aluminium dust and grinding particles require proper ventilation systems. May require environmental clearance for larger operations.",
+      "answer_ar": "ورشة الألمنيوم حرفة معدنية. تتطلب: تسجيلاً في اتحاد الحرفيين (قسم المعادن)، رخصة بلدية، ترخيص ورشة صناعية، شهادة سلامة (الدفاع المدني إلزامي لأعمال اللحام)، وتسجيلاً ضريبياً.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "employment_law",
+        "crafts",
+        "manufacturing"
+      ],
+      "risk_level": "low",
+      "confidence": 0.87,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_CARPENTRY_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_BAKERY_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Bakery (مخبز)",
+      "question_en": "What licenses and conditions are required to open a bakery in Syria?",
+      "question_ar": "ما التراخيص والشروط المطلوبة لفتح مخبز في سوريا؟",
+      "answer_en": "**Classification:** Bakeries (مخابز) are among the most regulated small businesses due to bread price controls and food safety obligations.\n\n**Types:** Automated bakeries (مخابز آلية) vs traditional bakeries (مخابز تقليدية/تنورية) — licensing differs.\n\n**Required Licenses:**\n1. **Municipality Business License (رخصة بلدية)**\n2. **Food Safety License**: Ministry of Health inspection — mandatory before opening; periodic renewal\n3. **Ministry of Internal Trade Registration**: Subsidized bread bakeries must register with MITCP and comply with set prices for standard bread (خبز مدعوم)\n4. **Flour Quota Allocation**: Automated bakeries producing subsidized bread receive flour at subsidized rates from the Syrian General Establishment for Grain Processing (المؤسسة العامة لتجارة وتصنيع المواد الغذائية) — requires registration and quota approval\n5. **Fire Safety Certificate**: Civil Defense (الدفاع المدني)\n6. **Tax ID**: Ministry of Finance\n\n**Bread Price Control:** Standard bread prices are set by the government. Private/specialty bakeries (patisseries, pastry shops) are not price-controlled but still require food safety compliance.\n\n**Workers:** Food handlers must hold valid health certificates (شهادة صحية) renewed periodically.",
+      "answer_ar": "المخابز من أكثر المشاريع تنظيماً. تتطلب: رخصة بلدية، ترخيص سلامة غذائية (وزارة الصحة)، تسجيلاً في وزارة التجارة الداخلية (للخبز المدعوم)، وحصة طحين من المؤسسة العامة، وشهادة دفاع مدني.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "food_safety",
+        "employment_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_RESTAURANT_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_RESTAURANT_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Restaurant / Café",
+      "question_en": "What are the requirements to open a restaurant or café in Syria?",
+      "question_ar": "ما متطلبات فتح مطعم أو مقهى في سوريا؟",
+      "answer_en": "**Applicable Laws:** Ministry of Tourism (for tourist-grade establishments), Ministry of Health (food safety), local municipality.\n\n**Required Licenses:**\n1. **Municipality Business License (رخصة بلدية)**: specifying 'restaurant' or 'café'\n2. **Food Safety Inspection Certificate**: Ministry of Health — includes kitchen inspection, food storage, hygiene\n3. **Tourism Classification** (Optional but recommended): Ministry of Tourism classification (1–5 star) opens access to tourist clientele and signage rights\n4. **Fire Safety Certificate**: Civil Defense\n5. **Music/Entertainment License**: If playing music or live entertainment, a license from the Syndicate of Artists (نقابة الفنانين) may be required\n6. **Alcohol License**: If serving alcohol — requires separate permit from Ministry of Interior; not available in all municipalities\n7. **Tax ID**: Ministry of Finance\n\n**Health Cards:** All food handlers must hold valid health cards (بطاقة صحية) renewed annually.\n\n**Social Security:** Must register all employees.\n\n**Smoke-Free Rules:** Public indoor smoking restrictions may apply per municipality bylaws.",
+      "answer_ar": "يتطلب المطعم: رخصة بلدية، شهادة سلامة غذائية (وزارة الصحة)، شهادة دفاع مدني، وبطاقات صحية لجميع العاملين في المطبخ.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "food_safety",
+        "tourism",
+        "employment_law"
+      ],
+      "risk_level": "low",
+      "confidence": 0.9,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_BAKERY_001",
+        "FAQ_ACT_FI_HOTEL_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_CONSTRUCTION_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Construction Contracting (مقاولات)",
+      "question_en": "What are the conditions and licenses required to operate as a construction contractor in Syria?",
+      "question_ar": "ما الشروط والتراخيص المطلوبة للعمل كمقاول في سوريا؟",
+      "answer_en": "**Business Structure:** LLC or JSC required for formal contracting companies; individual contractors possible for small works.\n\n**Classification System:** Contractors are classified into grades (درجات) by the Ministry of Public Works and Housing:\n- **Grade 1**: Unlimited contract value — requires highest capital and technical staff\n- **Grade 2–5**: Progressively lower contract ceilings and lower capital requirements\n\n**Required Registrations:**\n1. **Contractor Classification Certificate**: Ministry of Public Works and Housing — mandatory to bid on public projects\n2. **Engineers Syndicate Registration**: All technical staff (engineers) must be syndicate members\n3. **Commercial Registration (MITCP)**\n4. **Tax ID**: Ministry of Finance — contractors are subject to withholding tax on contract payments from public entities\n5. **Social Security**: Mandatory for all workers — construction sector has specific occupational injury provisions\n\n**Public Procurement:** To bid on government contracts, contractors must be listed on the approved suppliers registry (سجل الموردين المعتمدين) and comply with Public Procurement Law.\n\n**Safety:** Construction sites must appoint a safety officer; Occupational Safety Rules under Labour Law 17/2010 apply.",
+      "answer_ar": "يتطلب المقاول: شهادة تصنيف من وزارة الأشغال العامة والإسكان، تسجيلاً في نقابة المهندسين لموظفيه التقنيين، تسجيلاً تجارياً، ورقماً ضريبياً. التصنيف يحدد سقف قيمة العقود.",
+      "law_refs": [
+        "SYR_LAW_17_2010_EMPLOYMENT"
+      ],
+      "thematic_tags": [
+        "commercial_law",
+        "employment_law",
+        "construction",
+        "public_procurement_law"
+      ],
+      "risk_level": "medium",
+      "confidence": 0.88,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_TRADE_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_SYR_SALON_001",
+      "category": "activity_specific",
+      "persona": "diaspora_returnee",
+      "activity": "Beauty Salon / Barbershop",
+      "question_en": "What licenses are required to open a hair salon or barbershop in Syria?",
+      "question_ar": "ما التراخيص المطلوبة لفتح صالون حلاقة أو تجميل في سوريا؟",
+      "answer_en": "**Classification:** Personal care services — regulated under health and commercial licensing.\n\n**Required Licenses:**\n1. **Municipality Business License (رخصة بلدية)**: specifying 'beauty salon' or 'barbershop'\n2. **Health Safety Certificate**: Ministry of Health inspection for hygiene standards (sterilization, equipment cleaning)\n3. **Craftsman/Professional Registration**: Federation of Craftsmen or relevant syndicate depending on governorate\n4. **Tax ID**: Ministry of Finance\n\n**Professional Qualification:** Owners/operators may be required to demonstrate a vocational qualification from the Ministry of Labour (certificate in cosmetology or barbering).\n\n**Women's Salons:** Women-only salons in some areas may require additional local authority approvals regarding privacy standards.\n\n**Social Security:** Required if employing staff.\n\n**Estimated Time:** 5–10 days.",
+      "answer_ar": "صالونات الحلاقة والتجميل تتطلب: رخصة بلدية، شهادة صحية (وزارة الصحة للنظافة والتعقيم)، تسجيلاً حرفياً، ورقماً ضريبياً.",
+      "law_refs": [],
+      "thematic_tags": [
+        "commercial_law",
+        "crafts",
+        "employment_law"
+      ],
+      "risk_level": "low",
+      "confidence": 0.85,
+      "related_faq_ids": [
+        "FAQ_ACT_SYR_TRADE_001"
+      ]
+    },
+    {
+      "id": "FAQ_ACT_COMPARE_001",
+      "category": "activity_specific",
+      "persona": "all",
+      "question_en": "What is the key difference in registration requirements between a foreign investor and a Syrian national starting the same type of business?",
+      "question_ar": "ما الفرق الجوهري في متطلبات التسجيل بين المستثمر الأجنبي والمواطن السوري لنفس النشاط؟",
+      "answer_en": "| Requirement | Foreign Investor | Syrian National |\n|---|---|---|\n| Minimum capital | SYP 50M (LLC) | None for sole trader; SYP 50M for LLC |\n| Foreign ownership | 100% permitted (Law 18/2021) | N/A |\n| Security clearance | Yes (Ministry of Interior, ~14 days) | No |\n| Bank deposit before registration | 40% of capital | 40% of capital (LLC only) |\n| Land ownership | Cannot own personally; company can | Can own personally |\n| Work permits for self | Required if managing locally | Not required |\n| Investment Law benefits | Available if SIA-registered | Available on equal terms |\n| Registration authority | MITCP + SIA (for Law 18 route) | MITCP or local municipality |\n| Estimated registration time | 20–35 days (incl. security clearance) | 5–21 days depending on structure |",
+      "answer_ar": "الفوارق الرئيسية: المستثمر الأجنبي يحتاج تصريح أمني (14 يوم إضافية)، لا يمكنه التملك العقاري الشخصي، ويمر بمسار هيئة الاستثمار للحصول على المزايا. المواطن السوري يستطيع التسجيل كتاجر منفرد دون حد أدنى لرأس المال.",
+      "law_refs": [
+        "SYR_DECREE_29_2011",
+        "SYR_LAW_18_2021"
+      ],
+      "thematic_tags": [
+        "company_law",
+        "investment_laws",
+        "formation"
+      ],
+      "risk_level": "low",
+      "confidence": 0.93,
+      "related_faq_ids": [
+        "FAQ_INV_003",
+        "FAQ_ACT_SYR_TRADE_001"
+      ]
+    }
+  ]
+}

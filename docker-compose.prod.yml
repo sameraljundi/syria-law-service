@@ -1,0 +1,57 @@
+version: '3.8'
+
+services:
+  # Disable local Mac Ollama services in production
+  ollama:
+    deploy:
+      replicas: 0
+  
+  ollama-init:
+    deploy:
+      replicas: 0
+
+  # Add vLLM service for production GPU serving
+  vllm:
+    image: vllm/vllm-openai:latest
+    ports:
+      - "8001:8000"
+    volumes:
+      - huggingface_data:/root/.cache/huggingface
+    environment:
+      # Set HUGGING_FACE_HUB_TOKEN in your production .env if using gated models
+      - HUGGING_FACE_HUB_TOKEN=${HF_TOKEN:-}
+    # We serve the model with the name "qwen2.5:7b" so it matches what the backend expects
+    command: ["--model", "Qwen/Qwen2.5-7B-Instruct", "--served-model-name", "qwen2.5:7b"]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    networks:
+      - sovereign_net
+
+  backend:
+    environment:
+      # Override the LLM_BASE_URL to point to the vLLM container
+      - LLM_BASE_URL=http://vllm:8000/v1
+    depends_on:
+      postgres:
+        condition: service_started
+      qdrant:
+        condition: service_started
+      vllm:
+        condition: service_started
+      
+  eval:
+    environment:
+      - LLM_BASE_URL=http://vllm:8000/v1
+    depends_on:
+      qdrant:
+        condition: service_started
+      vllm:
+        condition: service_started
+
+volumes:
+  huggingface_data:

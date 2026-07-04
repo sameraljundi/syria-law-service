@@ -1,0 +1,19 @@
+{
+  "faqs": [
+    {
+      "id": "register_company_en",
+      "query_en": "What are the steps to register a company in Syria?",
+      "answer_en": "Register with the Companies Registrar, obtain a commercial register entry, tax identification, and sector-specific licenses. See business guides for sector steps."
+    },
+    {
+      "id": "register_company_ar",
+      "query_ar": "كيف أسجل شركة في سوريا؟",
+      "answer_ar": "التسجيل لدى مسجل الشركات، الحصول على قيد في السجل التجاري، الرقم الضريبي، والتراخيص القطاعية. راجع أدلة الأعمال للخطوات التفصيلية."
+    },
+    {
+      "id": "banking_license_en",
+      "query_en": "How do I obtain a banking license in Syria?",
+      "answer_en": "Banking licenses require Central Bank of Syria approval, minimum capital, fit-and-proper checks, and compliance with Law 41/2005."
+    }
+  ]
+}

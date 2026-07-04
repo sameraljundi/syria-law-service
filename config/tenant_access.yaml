@@ -1,0 +1,28 @@
+# Tenant access configuration — merge with OrchestratorRequest.metadata
+# Sprint F: per-tenant retrieval profile boosts and domain filters
+version: "1.1"
+
+tenants:
+  acme-corp:
+    access_tiers:
+      - public
+      - acme-corp
+    allowed_domains:
+      - commercial
+      - investment
+    retrieval_profile_boost: law_lookup
+    risk_tags:
+      - large_deal
+      - foreign_ownership
+  demo-internal:
+    access_tiers:
+      - public
+      - demo-internal
+    allowed_domains:
+      - general
+    retrieval_profile_boost: default
+  default:
+    access_tiers:
+      - public
+    allowed_domains: []
+    retrieval_profile_boost: default

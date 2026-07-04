@@ -1,0 +1,50 @@
+# ==========================================
+# API Gateway & Streaming
+# ==========================================
+fastapi>=0.111.0
+uvicorn[standard]>=0.30.1
+sse-starlette>=2.1.0
+pydantic>=2.7.0
+
+# ==========================================
+# Agentic Orchestration (pinned — langgraph 1.x needs langchain-core 1.4+)
+# ==========================================
+langgraph>=0.2.60,<0.3.0
+langchain-core>=0.2.43,<0.3.0
+langchain-community>=0.2.19,<0.3.0
+langchain-openai>=0.1.25,<0.2.0
+python-dotenv>=1.0.0
+
+# ==========================================
+# Database & Thread Persistence
+# ==========================================
+langgraph-checkpoint-postgres>=1.0.0,<3.0.0
+psycopg2-binary>=2.9.9
+asyncpg>=0.29.0
+
+# ==========================================
+# Vector DB & Local Embeddings (M2 Optimized)
+# ==========================================
+qdrant-client>=1.9.0
+sentence-transformers>=3.0.0
+torch>=2.3.0
+
+# ==========================================
+# Ingestion Pipeline
+# ==========================================
+PyMuPDF>=1.24.0
+beautifulsoup4>=4.12.0
+
+# ==========================================
+# Authentication
+# ==========================================
+google-auth>=2.0.0
+itsdangerous>=2.1.0
+
+
+# ==========================================
+# Orchestrator requirements
+# ==========================================
+
+httpx>=0.27.0
+pytest>=8.2.0

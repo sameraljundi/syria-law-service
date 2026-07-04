@@ -1,0 +1,25 @@
+name: Cloud smoke (weekly)
+
+on:
+  schedule:
+    - cron: '0 9 * * 1'
+  workflow_dispatch:
+    inputs:
+      orchestrator_url:
+        description: Production/staging API base URL
+        required: true
+
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    if: vars.ORCHESTRATOR_URL != '' || github.event.inputs.orchestrator_url != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install httpx
+      - name: Cloud smoke
+        env:
+          ORCHESTRATOR_URL: ${{ github.event.inputs.orchestrator_url || vars.ORCHESTRATOR_URL }}
+        run: python scripts/deploy/cloud_smoke.py --api "$ORCHESTRATOR_URL" --multiturn

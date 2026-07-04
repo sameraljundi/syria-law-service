@@ -1,0 +1,226 @@
+services:
+
+  # ollama:
+  #   image: ollama/ollama:latest
+  #   ports:
+  #     - "11434:11434"
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   healthcheck:
+  #     test: [ "CMD", "ollama", "list" ]
+  #     interval: 10s
+  #     timeout: 5s
+  #     retries: 10
+  #     start_period: 20s
+  #   networks:
+  #     - sovereign_net
+
+  # ollama-init:
+
+  #   image: ollama/ollama:latest
+  #   depends_on:
+  #     ollama:
+  #       condition: service_healthy
+  #   volumes:
+  #     - ollama_data:/root/.ollama
+  #   environment:
+  #     - OLLAMA_HOST=http://ollama:11434
+  #   entrypoint: [ "/bin/sh", "-c", "ollama pull ${LLM_MODEL:-qwen2.5:7b} && ollama pull bge-m3" ]
+  #   networks:
+  #     - sovereign_net
+
+  ingestion:
+    profiles:
+      - ingest
+    build:
+      context: ./backend
+    working_dir: /app
+    command: [ "python", "/app/ingestion/etl_pipeline.py" ]
+    volumes:
+      - ./backend:/app
+      - ./ingestion:/app/ingestion
+      - ./config:/app/config
+      - ./scripts:/app/scripts
+      - ./data:/app/data
+    environment:
+      - QDRANT_URL=http://qdrant:6333
+      # In-container hostname must be postgres (not localhost from host .env)
+      - POSTGRES_URL=postgresql://postgres:${POSTGRES_PASSWORD:-securepassword123}@postgres:5432/sovereign_legal_db
+      - PYTHONPATH=/app:/app/ingestion
+
+    depends_on:
+      postgres:
+        condition: service_started
+      qdrant:
+        condition: service_started
+    networks:
+      - sovereign_net
+
+  backend:
+    profiles:
+      - legacy
+    build:
+      context: ./backend
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+    environment:
+      - ENV=development
+      - PYTHONUNBUFFERED=1
+      - POSTGRES_URL=postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db
+      - QDRANT_URL=http://qdrant:6333
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - SESSION_SECRET=${SESSION_SECRET}
+      # Native Ollama on the Mac host (frees Docker RAM, uses Metal GPU)
+      - LLM_BASE_URL=${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:7b}
+      - RAG_ENABLE_RERANK=${RAG_ENABLE_RERANK:-true}
+      - RAG_ENABLE_REWRITE=${RAG_ENABLE_REWRITE:-true}
+      - RAG_SEARCH_LIMIT=${RAG_SEARCH_LIMIT:-20}
+      - RAG_RERANK_LIMIT=${RAG_RERANK_LIMIT:-5}
+      - THEMATIC_DATA_DIR=/app/data/thematic
+    depends_on:
+      postgres:
+        condition: service_started
+      qdrant:
+        condition: service_started
+    networks:
+      - sovereign_net
+
+  # One-off Ragas eval — keeps ragas out of the main backend image
+  eval:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.eval
+    working_dir: /app
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+    environment:
+      - QDRANT_URL=http://qdrant:6333
+      - ORCHESTRATOR_URL=http://orchestrator:8010
+      - LLM_BASE_URL=${LLM_BASE_URL:-http://host.docker.internal:11434/v1}
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:7b}
+    depends_on:
+      orchestrator:
+        condition: service_started
+      qdrant:
+        condition: service_started
+    networks:
+      - sovereign_net
+    profiles:
+      - eval
+
+  frontend:
+    build:
+      context: ./frontend
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app
+      - /app/node_modules
+    environment:
+      - PUBLIC_API_URL=http://orchestrator:8010
+      - VITE_PUBLIC_API_URL=http://localhost:8010
+      - VITE_API_URL=http://localhost:8010
+    depends_on:
+      - orchestrator
+    networks:
+      - sovereign_net
+
+  qdrant:
+    image: qdrant/qdrant:latest
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_storage:/qdrant/storage
+    networks:
+      - sovereign_net
+
+  postgres:
+    image: postgres:15-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB:-sovereign_legal_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./migrations:/migrations:ro
+    ports:
+      - "5432:5432"
+    healthcheck:
+      test: [ "CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres} -d ${POSTGRES_DB:-sovereign_legal_db}" ]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+    networks:
+      - sovereign_net
+
+  db-migrate:
+    image: postgres:15-alpine
+    volumes:
+      - ./migrations:/migrations:ro
+    environment:
+      PGPASSWORD: ${POSTGRES_PASSWORD}
+    command: >
+      sh -c "until pg_isready -h postgres -U postgres; do echo 'Waiting for Postgres...'; sleep 2; done && psql postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db -f /migrations/001_create_laws_table.sql && psql postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db -f /migrations/002_create_opportunities_table.sql && psql postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db -f /migrations/003_canonical_id.sql && psql postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db -f /migrations/004_audit_tenant.sql && psql postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db -f /migrations/005_laws_catalog_extend.sql && echo 'Migrations complete.'"
+    depends_on:
+      postgres:
+        condition: service_started
+    networks:
+      - sovereign_net
+    restart: "no"
+
+  orchestrator:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.orchestrator
+    working_dir: /app
+    environment:
+      - PYTHONPATH=/app
+      - ENV=development
+      - POSTGRES_URL=postgresql://postgres:${POSTGRES_PASSWORD:-securepassword123}@postgres:5432/sovereign_legal_db
+      - QDRANT_URL=http://qdrant:6333
+      - EMBEDDING_MODEL=bge-m3
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:7b}
+      - LLM_TIMEOUT_SECONDS=120
+      - ENABLE_USER_MEMORY=1
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - SESSION_SECRET=${SESSION_SECRET}
+      - ENABLE_PG_LAW_LOOKUP=${ENABLE_PG_LAW_LOOKUP:-1}
+      - LEGISLATION_MANIFEST=/app/data/legislation_master.json
+      - JOURNEY_UI_TEST=${JOURNEY_UI_TEST:-0}
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+      - ./config:/app/config
+    depends_on:
+      postgres:
+        condition: service_healthy
+      qdrant:
+        condition: service_started
+    healthcheck:
+      test: [ "CMD", "curl", "-f", "http://localhost:8010/health" ]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      - sovereign_net
+
+volumes:
+  ollama_data:
+  qdrant_storage:
+  postgres_data:
+
+networks:
+  sovereign_net:
+    driver: bridge

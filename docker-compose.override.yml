@@ -1,0 +1,42 @@
+# docker-compose.override.yml
+# Usage:
+#   docker compose -f docker-compose.yml -f docker-compose.override.yml up
+#
+# Adds the orchestrator service (port 8010) to the existing stack.
+# Postgres + Qdrant are already defined in docker-compose.yml — no Neo4j needed.
+
+services:
+  orchestrator:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile.orchestrator
+    command: [ "uvicorn", "main_orchestrator:app", "--host", "0.0.0.0", "--port", "8010", "--reload" ]
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./backend:/app
+      - ./data:/app/data
+    environment:
+      - ENV=development
+      # Postgres — matches credentials in docker-compose.yml
+      - POSTGRES_URL=postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db
+      # Qdrant — internal Docker network name
+      - QDRANT_URL=http://qdrant:6333
+      - QDRANT_COLLECTION=sovereign_legal_nodes
+      # LM Studio on Mac host (primary LLM)
+      - LLM_BASE_URL=${LLM_BASE_URL:-http://host.docker.internal:1234/v1}
+      # Ollama on Mac host (auto-fallback)
+      - OLLAMA_BASE_URL=http://host.docker.internal:11434
+      - LLM_MODEL=${LLM_MODEL:-qwen2.5:7b}
+      - LLM_TIMEOUT_SECONDS=120
+      # User memory + auth (consolidated from Stack B)
+      - ENABLE_USER_MEMORY=1
+      - GOOGLE_CLIENT_ID=${GOOGLE_CLIENT_ID}
+      - SESSION_SECRET=${SESSION_SECRET}
+    depends_on:
+      postgres:
+        condition: service_started
+      qdrant:
+        condition: service_started
+    networks:
+      - sovereign_net
