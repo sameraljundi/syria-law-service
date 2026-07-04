@@ -5,7 +5,7 @@ import os
 
 
 def qdrant_url() -> str:
-    return os.getenv("QDRANT_URL", "http://qdrant:6333").rstrip("/")
+    return os.getenv("QDRANT_URL", "http://qdrant:6333").strip().rstrip("/")
 
 
 def qdrant_http_headers() -> dict[str, str]:

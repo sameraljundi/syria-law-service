@@ -16,7 +16,7 @@ logger = logging.getLogger(__name__)
 POSTGRES_URL = os.getenv(
     "POSTGRES_URL",
     "postgresql://postgres:securepassword123@postgres:5432/sovereign_legal_db",
-)
+).strip()
 
 _pool: psycopg2.pool.ThreadedConnectionPool | None = None
 
