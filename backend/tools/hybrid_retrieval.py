@@ -31,6 +31,7 @@ from tools.hybrid_fusion import (
 from tools.rerank import rerank_hits
 from tools.embeddings import embed_text
 from tools.qdrant_connect import qdrant_http_headers, qdrant_url as _qdrant_base_url
+from tools.retrieval_config import (
     apply_doc_pattern_scores,
     qdrant_filter_conditions,
     resolve_profile,
