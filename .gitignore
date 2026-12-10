@@ -61,3 +61,7 @@ Thumbs.db
 *.swp
 *.swo
 output/
+
+# local sqlite & signed snapshots
+data/*.sqlite
+data/law_snapshot/

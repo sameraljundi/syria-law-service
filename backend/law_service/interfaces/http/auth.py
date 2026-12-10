@@ -16,6 +16,16 @@ _DEFAULT_CONFIG_PATH = (
     Path(__file__).resolve().parents[4] / "config" / "law_service_consumers.yaml"
 )
 
+
+def resolve_consumers_config_path(config_path: Optional[Path | str] = None) -> Path:
+    """Resolve consumer RBAC YAML path from explicit argument, env var, or repo default."""
+    if config_path is not None:
+        return Path(config_path)
+    env_path = (os.getenv("LAW_SERVICE_CONSUMERS_CONFIG") or "").strip()
+    if env_path:
+        return Path(env_path)
+    return _DEFAULT_CONFIG_PATH
+
 _CLEARANCE_NAME_MAP: dict[str, ClearanceLevel] = {
     "public": ClearanceLevel.PUBLIC,
     "semi_gov_restricted": ClearanceLevel.SEMI_GOV_RESTRICTED,
@@ -80,7 +90,7 @@ class ConsumerAuthRegistry:
         explicit_api_keys: Optional[Mapping[str, ConsumerPrincipal]] = None,
         require_auth_for_reads: Optional[bool] = None,
     ) -> "ConsumerAuthRegistry":
-        path = Path(config_path) if config_path else _DEFAULT_CONFIG_PATH
+        path = resolve_consumers_config_path(config_path)
         raw_cfg: dict[str, Any] = {}
         if path.is_file():
             raw_cfg = yaml.safe_load(path.read_text(encoding="utf-8")) or {}

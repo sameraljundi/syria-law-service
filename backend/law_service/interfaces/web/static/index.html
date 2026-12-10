@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>National Law Service — Dashboard</title>
+  <link rel="stylesheet" href="css/app.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚖</div>
+      <div>
+        <div class="brand-title">National Law Service</div>
+        <div class="brand-sub">Module A · Stateful Legislative Truth &amp; Lifecycle Monitor</div>
+      </div>
+    </div>
+
+    <div class="identity-bar">
+      <div id="demo-identity-wrap" class="demo-wrap hidden">
+        <label for="demo-identity-select" class="sr-only">Demo Identity</label>
+        <select id="demo-identity-select" title="Switch demo identity">
+          <option value="">Demo identity…</option>
+        </select>
+      </div>
+      <input
+        id="api-key-input"
+        type="password"
+        placeholder="X-API-Key (optional for public reads)"
+        autocomplete="off"
+        aria-label="API Key"
+      />
+      <button id="api-key-apply" type="button" class="btn btn-primary btn-sm">Apply</button>
+      <button id="api-key-clear" type="button" class="btn btn-ghost btn-sm">Clear</button>
+      <span id="identity-badge" class="identity-badge">Loading…</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" aria-label="Dashboard navigation">
+      <a href="#/overview" class="nav-link" data-route="overview">
+        <span>Overview</span>
+        <span id="changes-badge" class="nav-badge hidden" title="New lifecycle changes">0</span>
+      </a>
+      <a href="#/explorer" class="nav-link" data-route="explorer">
+        <span>Explorer</span>
+      </a>
+      <a href="#/search" class="nav-link" data-route="search">
+        <span>Search Lab</span>
+      </a>
+      <a href="#/entities" class="nav-link" data-route="entities">
+        <span>Entities &amp; Impact</span>
+      </a>
+      <a href="#/admin" class="nav-link" data-route="admin">
+        <span>Admin Console</span>
+      </a>
+
+      <div class="sidebar-footer">
+        <div class="monitor-box">
+          <div class="monitor-row">
+            <span id="monitor-dot" class="dot dot-live"></span>
+            <span id="monitor-status-text">Polling (10s)</span>
+          </div>
+          <div class="monitor-actions">
+            <button id="monitor-toggle-btn" type="button" class="btn btn-ghost btn-xs">Pause</button>
+            <button id="monitor-poll-btn" type="button" class="btn btn-ghost btn-xs">Poll now</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main id="view" class="main-view" tabindex="-1">
+      <div class="panel">Loading National Law Service Dashboard…</div>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

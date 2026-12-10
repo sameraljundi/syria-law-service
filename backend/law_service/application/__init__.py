@@ -8,9 +8,13 @@ from law_service.application.commands import (
     RepealArticleCommand,
     TransitionLawCommand,
 )
+from law_service.application.dashboard_query_service import DashboardQueryService
 from law_service.application.dtos import (
     CommandReceipt,
+    DashboardSummary,
     DraftArticleInput,
+    EntityOverview,
+    LawCatalogEntry,
 )
 from law_service.application.law_command_service import LawCommandService
 from law_service.application.law_query_service import LawQueryService
@@ -29,11 +33,15 @@ __all__ = [
     "CheckCitationImpactsQuery",
     "CitationImpactService",
     "CommandReceipt",
+    "DashboardQueryService",
+    "DashboardSummary",
     "DraftArticleInput",
     "EnactLawCommand",
+    "EntityOverview",
     "GetArticleAsOfQuery",
     "GetLawAsOfQuery",
     "GetLawHistoryQuery",
+    "LawCatalogEntry",
     "LawCommandService",
     "LawQueryService",
     "ListChangesSinceQuery",

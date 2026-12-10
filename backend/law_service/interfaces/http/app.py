@@ -27,6 +27,7 @@ from law_service.interfaces.http.dependencies import (
 )
 from law_service.interfaces.http.middleware import CorrelationAndRateLimitMiddleware
 from law_service.interfaces.http.routes_admin import admin_router
+from law_service.interfaces.http.routes_dashboard import dashboard_router
 from law_service.interfaces.http.routes_read import read_router
 
 _EXCEPTION_STATUS_MAP: tuple[tuple[type[Exception], int], ...] = (
@@ -54,7 +55,11 @@ def _build_default_container() -> LawServiceContainer:
     return build_sqlite_container(db_path)
 
 
-def create_app(container: Optional[LawServiceContainer] = None) -> FastAPI:
+def create_app(
+    container: Optional[LawServiceContainer] = None,
+    *,
+    enable_dashboard: Optional[bool] = None,
+) -> FastAPI:
     """Create the standalone `national-law-service` FastAPI ASGI application."""
     resolved_container = container or _build_default_container()
 
@@ -93,4 +98,16 @@ def create_app(container: Optional[LawServiceContainer] = None) -> FastAPI:
     )
     app.include_router(read_router)
     app.include_router(admin_router)
+    app.include_router(dashboard_router)
+
+    should_mount_dashboard = (
+        enable_dashboard
+        if enable_dashboard is not None
+        else os.getenv("LAW_SERVICE_DASHBOARD", "1") != "0"
+    )
+    if should_mount_dashboard:
+        from law_service.interfaces.web import mount_dashboard
+
+        mount_dashboard(app)
+
     return app

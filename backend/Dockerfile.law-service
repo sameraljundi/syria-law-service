@@ -16,6 +16,7 @@ COPY migrations/006_national_law_lifecycle.sql ./migrations/006_national_law_lif
 
 ENV PYTHONPATH=/app
 ENV LAW_SERVICE_PORT=8015
+ENV LAW_SERVICE_CONSUMERS_CONFIG=/app/config/law_service_consumers.yaml
 
 EXPOSE 8015
 

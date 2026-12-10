@@ -17,6 +17,10 @@ from law_service.interfaces.http.auth import AuthError, ConsumerAuthRegistry
 _BYPASS_RATE_LIMIT_PATHS = frozenset({"/health", "/ready", "/openapi.json", "/docs", "/redoc"})
 
 
+def _is_rate_limit_exempt(path: str) -> bool:
+    return path in _BYPASS_RATE_LIMIT_PATHS or path == "/" or path.startswith("/dashboard")
+
+
 def compute_strong_etag(payload_bytes: bytes, salt: str = "") -> str:
     """Return an RFC 9110 quoted strong ETag over response bytes + optional ledger salt."""
     h = hashlib.sha256()
@@ -82,7 +86,7 @@ class CorrelationAndRateLimitMiddleware(BaseHTTPMiddleware):
         request.state.correlation_id = correlation_id
 
         rate_headers: dict[str, str] = {}
-        if request.url.path not in _BYPASS_RATE_LIMIT_PATHS:
+        if not _is_rate_limit_exempt(request.url.path):
             try:
                 principal = self._auth.resolve_principal(
                     x_api_key=request.headers.get("x-api-key"),

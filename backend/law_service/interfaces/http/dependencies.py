@@ -8,7 +8,11 @@ from typing import Callable, Optional
 
 from fastapi import Header, HTTPException, Request
 
-from law_service.application import LawCommandService, LawQueryService
+from law_service.application import (
+    DashboardQueryService,
+    LawCommandService,
+    LawQueryService,
+)
 from law_service.domain import ConsumerPrincipal, UnitOfWorkPort
 from law_service.infrastructure.persistence import (
     PostgresUnitOfWork,
@@ -34,6 +38,7 @@ class LawServiceContainer:
     query_service: LawQueryService
     command_service: LawCommandService
     auth_registry: ConsumerAuthRegistry
+    dashboard_service: DashboardQueryService
     backend_kind: str = "sqlite"
 
     def check_ready(self) -> tuple[bool, dict[str, str]]:
@@ -109,6 +114,7 @@ def build_sqlite_container(
         write_factory,
         on_law_mutated=lambda law: vectors.index_law(law, embedder),
     )
+    dashboard_service = DashboardQueryService(read_factory)
     registry = auth_registry or ConsumerAuthRegistry.from_yaml()
     return LawServiceContainer(
         uow_factory=write_factory,
@@ -116,6 +122,7 @@ def build_sqlite_container(
         query_service=query_service,
         command_service=command_service,
         auth_registry=registry,
+        dashboard_service=dashboard_service,
         backend_kind="sqlite",
     )
 
@@ -149,6 +156,7 @@ def build_postgres_container(
         embedder=embedder,
     )
     command_service = LawCommandService(uow_factory)
+    dashboard_service = DashboardQueryService(uow_factory)
     registry = auth_registry or ConsumerAuthRegistry.from_yaml()
     return LawServiceContainer(
         uow_factory=uow_factory,
@@ -156,6 +164,7 @@ def build_postgres_container(
         query_service=query_service,
         command_service=command_service,
         auth_registry=registry,
+        dashboard_service=dashboard_service,
         backend_kind="postgres",
     )
 
