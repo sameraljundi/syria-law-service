@@ -1,6 +1,7 @@
 // Live lifecycle change poller + automatic Module B Watchlist impact re-checker.
 import { api } from "./api.js";
 import { EVENT_LABELS, toast } from "./components.js";
+import { t } from "./i18n.js";
 import {
   emit,
   getLastSeenSeq,
@@ -22,10 +23,10 @@ function updateMonitorUi() {
     dot.className = store.monitorPaused ? "dot dot-paused" : "dot dot-live";
   }
   if (text) {
-    text.textContent = store.monitorPaused ? "Paused" : "Polling (10s)";
+    text.textContent = store.monitorPaused ? t("monitor.paused") : t("monitor.polling");
   }
   if (toggleBtn) {
-    toggleBtn.textContent = store.monitorPaused ? "Resume" : "Pause";
+    toggleBtn.textContent = store.monitorPaused ? t("monitor.resume") : t("monitor.pause");
   }
 }
 
@@ -70,7 +71,7 @@ async function recheckImpactedWatchlist(changedLawIds) {
   }
   emit("watchlist:updated", affected);
   if (reviewNeededCount > 0) {
-    toast(`⚠ ${reviewNeededCount} watched admin decrees need legal review`, "warn");
+    toast(t("toast.watchlistReview", { n: reviewNeededCount }), "warn");
   }
 }
 
@@ -98,16 +99,26 @@ export async function pollNow() {
       for (const ev of events) {
         touchedLawIds.add(String(ev.law_id || "").toUpperCase());
         const label = EVENT_LABELS[ev.event_type] || ev.event_type;
-        const artPart = ev.article_number ? ` Art.${ev.article_number}` : "";
+        const artPart = ev.article_number
+          ? ` ${t("common.articleAbbr", { n: ev.article_number })}`
+          : "";
         const entPart =
           ev.implementing_entities && ev.implementing_entities.length
             ? ev.implementing_entities.join(", ")
-            : "none";
+            : t("toast.entitiesNone");
         const toastKind =
           ev.event_type === "law_cancelled" || ev.event_type === "article_status_changed"
             ? "warn"
             : "info";
-        toast(`${label}: ${ev.law_id}${artPart} — entities: ${entPart}`, toastKind);
+        toast(
+          t("toast.changeEvent", {
+            label,
+            law: ev.law_id,
+            art: artPart,
+            entities: entPart,
+          }),
+          toastKind
+        );
       }
 
       updateUnreadBadge(store.unreadChanges + events.length);

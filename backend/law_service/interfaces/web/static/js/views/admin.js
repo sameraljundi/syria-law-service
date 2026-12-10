@@ -1,5 +1,6 @@
 import { api } from "../api.js";
-import { el, errorPanel, todayIso, toast } from "../components.js";
+import { el, errorPanel, formatInstrument, todayIso, toast } from "../components.js";
+import { t, statusLabel } from "../i18n.js";
 import { pollNow } from "../monitor.js";
 import { store } from "../state.js";
 
@@ -16,7 +17,9 @@ function makeInstrumentSelect(defaultVal = "parliamentary_law") {
   return el(
     "select",
     null,
-    INSTRUMENTS.map((i) => el("option", { value: i, selected: i === defaultVal, text: i }))
+    INSTRUMENTS.map((i) =>
+      el("option", { value: i, selected: i === defaultVal, text: formatInstrument(i) })
+    )
   );
 }
 
@@ -33,10 +36,10 @@ export async function render(container) {
 
   const header = el("div", { className: "page-header" }, [
     el("div", null, [
-      el("h1", { className: "page-title", text: "Central Legal Authority Console" }),
+      el("h1", { className: "page-title", text: t("admin.title") }),
       el("div", {
         className: "page-subtitle",
-        text: "Enact, amend, repeal, or transition national instruments (write plane restricted to central_authority)",
+        text: t("admin.subtitle"),
       }),
     ]),
   ]);
@@ -44,11 +47,14 @@ export async function render(container) {
   const authNotice = isAuthority
     ? el("div", {
         className: "notice notice-ok",
-        text: `Authorized as ${store.whoami.consumer_id} (central_authority). Mutations append to the SHA-256 WORM ledger.`,
+        text: t("admin.authorized", { id: store.whoami.consumer_id }),
       })
     : el("div", {
         className: "notice notice-warn",
-        text: `Current identity (${store.whoami?.consumer_id || "anonymous"}, tier=${store.whoami?.tier || "private"}) is read-only. Use a central_authority key in the top bar to commit writes (submitting now will return HTTP 401/403).`,
+        text: t("admin.readOnly", {
+          id: store.whoami?.consumer_id || "anonymous",
+          tier: store.whoami?.tier || "private",
+        }),
       });
 
   const outputHost = el("div");
@@ -56,16 +62,21 @@ export async function render(container) {
   const tabsBar = el("div", { className: "tabs" });
 
   async function executeWrite(label, fn) {
-    outputHost.replaceChildren(el("div", { className: "panel", text: `Submitting ${label}…` }));
+    outputHost.replaceChildren(
+      el("div", { className: "panel", text: t("admin.submitting", { label }) })
+    );
     try {
       const receipt = await fn();
       outputHost.replaceChildren(
         el("div", { className: "panel" }, [
-          el("div", { className: "notice notice-ok", text: `${label} committed at ledger seq #${receipt.ledger_tip_seq}` }),
+          el("div", {
+            className: "notice notice-ok",
+            text: t("admin.committed", { label, seq: receipt.ledger_tip_seq }),
+          }),
           el("pre", { className: "json-box", text: JSON.stringify(receipt, null, 2) }),
         ])
       );
-      toast(`${label} committed (${receipt.law_id})`, "ok");
+      toast(t("admin.committedToast", { label, id: receipt.law_id }), "ok");
       await pollNow();
     } catch (err) {
       outputHost.replaceChildren(errorPanel(err));
@@ -79,25 +90,25 @@ export async function render(container) {
     const titleEn = el("input", { type: "text", placeholder: "English Title" });
     const year = el("input", { type: "number", min: "1900", max: "2100", value: "2026", required: true });
     const inst = makeInstrumentSelect("parliamentary_law");
-    const issuer = el("input", { type: "text", value: "People's Assembly", required: true });
+    const issuer = el("input", { type: "text", value: t("admin.issuerDefault"), required: true });
     const effFrom = el("input", { type: "date", value: todayIso(), required: true });
     const initStatus = el("select", null, [
-      el("option", { value: "active", text: "active" }),
-      el("option", { value: "scheduled", text: "scheduled" }),
-      el("option", { value: "draft", text: "draft" }),
+      el("option", { value: "active", text: statusLabel("active") }),
+      el("option", { value: "scheduled", text: statusLabel("scheduled") }),
+      el("option", { value: "draft", text: statusLabel("draft") }),
     ]);
     const domains = el("input", { type: "text", value: "general" });
     const entities = el("input", { type: "text", placeholder: "ministry_of_economy, ministry_of_finance" });
     const clearance = el("select", null, [
-      el("option", { value: "10", text: "10 (public)" }),
-      el("option", { value: "20", text: "20 (semi_gov_restricted)" }),
-      el("option", { value: "30", text: "30 (gov_internal)" }),
+      el("option", { value: "10", text: t("admin.clearance10") }),
+      el("option", { value: "20", text: t("admin.clearance20") }),
+      el("option", { value: "30", text: t("admin.clearance30") }),
     ]);
     const supersedes = el("input", { type: "text", placeholder: "Optional law_id superseded" });
     const aliases = el("input", { type: "text", placeholder: "Comma-separated aliases" });
     const summaryAr = el("textarea", { dir: "auto", placeholder: "ملخص بالعربية" });
     const summaryEn = el("textarea", { placeholder: "English summary" });
-    const reason = el("input", { type: "text", value: "Official Gazette publication" });
+    const reason = el("input", { type: "text", value: t("admin.reasonDefault") });
 
     const articlesHost = el("div");
     function addArticleRow() {
@@ -106,17 +117,20 @@ export async function render(container) {
       const tEnIn = el("textarea", { placeholder: "Article English text (optional)" });
       const box = el("div", { className: "article-card article-row-item" }, [
         el("div", { className: "filter-bar", style: "margin-bottom:8px" }, [
-          el("div", { className: "field", style: "min-width:100px" }, [el("label", { text: "Article #" }), numIn]),
+          el("div", { className: "field", style: "min-width:100px" }, [
+            el("label", { text: t("admin.articleNum") }),
+            numIn,
+          ]),
           el("button", {
             type: "button",
             className: "btn btn-ghost btn-sm",
-            text: "Remove",
+            text: t("common.remove"),
             onClick: () => box.remove(),
           }),
         ]),
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "Text AR" }), tArIn]),
-          el("div", { className: "field" }, [el("label", { text: "Text EN" }), tEnIn]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.textAr") }), tArIn]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.textEn") }), tEnIn]),
         ]),
       ]);
       articlesHost.appendChild(box);
@@ -138,7 +152,8 @@ export async function render(container) {
               articles.push({ article_number: numVal, text_ar: arVal, text_en: enVal });
             }
           }
-          await executeWrite("Enact Law", () =>
+          const defaultReason = t("admin.reasonDefault");
+          await executeWrite(t("admin.enactLabel"), () =>
             api.admin.enact({
               law_id: lawId.value.trim(),
               law_number: lawNum.value.trim(),
@@ -156,7 +171,7 @@ export async function render(container) {
               aliases: splitCsv(aliases.value),
               summary_ar: summaryAr.value.trim() || null,
               summary_en: summaryEn.value.trim() || null,
-              reason: reason.value.trim() || "Official Gazette publication",
+              reason: reason.value.trim() || defaultReason,
               articles,
             })
           );
@@ -164,32 +179,37 @@ export async function render(container) {
       },
       [
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "Law ID *" }), lawId]),
-          el("div", { className: "field" }, [el("label", { text: "Law Number *" }), lawNum]),
-          el("div", { className: "field" }, [el("label", { text: "Title AR *" }), titleAr]),
-          el("div", { className: "field" }, [el("label", { text: "Title EN" }), titleEn]),
-          el("div", { className: "field" }, [el("label", { text: "Year *" }), year]),
-          el("div", { className: "field" }, [el("label", { text: "Instrument Type *" }), inst]),
-          el("div", { className: "field" }, [el("label", { text: "Issuing Authority *" }), issuer]),
-          el("div", { className: "field" }, [el("label", { text: "Effective From *" }), effFrom]),
-          el("div", { className: "field" }, [el("label", { text: "Initial Status" }), initStatus]),
-          el("div", { className: "field" }, [el("label", { text: "Domains (CSV)" }), domains]),
-          el("div", { className: "field" }, [el("label", { text: "Implementing Entities (CSV)" }), entities]),
-          el("div", { className: "field" }, [el("label", { text: "Clearance Level" }), clearance]),
-          el("div", { className: "field" }, [el("label", { text: "Supersedes Law ID" }), supersedes]),
-          el("div", { className: "field" }, [el("label", { text: "Aliases (CSV)" }), aliases]),
-          el("div", { className: "field" }, [el("label", { text: "Reason" }), reason]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.lawId") }), lawId]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.lawNumber") }), lawNum]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.titleAr") }), titleAr]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.titleEn") }), titleEn]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.year") }), year]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.instrument") }), inst]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.issuer") }), issuer]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.effFrom") }), effFrom]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.initStatus") }), initStatus]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.domains") }), domains]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.entities") }), entities]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.clearance") }), clearance]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.supersedes") }), supersedes]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.aliases") }), aliases]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.reason") }), reason]),
         ]),
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "Summary AR" }), summaryAr]),
-          el("div", { className: "field" }, [el("label", { text: "Summary EN" }), summaryEn]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.summaryAr") }), summaryAr]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.summaryEn") }), summaryEn]),
         ]),
         el("div", { className: "panel-header" }, [
-          el("h3", { className: "panel-title", text: "Initial Articles" }),
-          el("button", { type: "button", className: "btn btn-sm", text: "+ Add Article", onClick: addArticleRow }),
+          el("h3", { className: "panel-title", text: t("admin.initialArticles") }),
+          el("button", {
+            type: "button",
+            className: "btn btn-sm",
+            text: t("admin.addArticle"),
+            onClick: addArticleRow,
+          }),
         ]),
         articlesHost,
-        el("button", { type: "submit", className: "btn btn-primary", text: "Submit Enactment" }),
+        el("button", { type: "submit", className: "btn btn-primary", text: t("admin.submitEnact") }),
       ]
     );
   }
@@ -209,7 +229,7 @@ export async function render(container) {
       {
         onSubmit: async (e) => {
           e.preventDefault();
-          await executeWrite("Amend Article", () =>
+          await executeWrite(t("admin.amendLabel"), () =>
             api.admin.amendArticle(targetLaw.value.trim(), artNum.value.trim(), {
               new_text_ar: newTextAr.value.trim(),
               new_text_en: newTextEn.value.trim() || null,
@@ -223,18 +243,18 @@ export async function render(container) {
       },
       [
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "Target Law ID *" }), targetLaw]),
-          el("div", { className: "field" }, [el("label", { text: "Article # *" }), artNum]),
-          el("div", { className: "field" }, [el("label", { text: "Amending Law ID *" }), amendingLaw]),
-          el("div", { className: "field" }, [el("label", { text: "Amending Instrument *" }), amendingInst]),
-          el("div", { className: "field" }, [el("label", { text: "Effective Date *" }), effDate]),
-          el("div", { className: "field" }, [el("label", { text: "Amendment Note" }), note]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.targetLaw") }), targetLaw]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.articleStar") }), artNum]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.amendingLaw") }), amendingLaw]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.amendingInst") }), amendingInst]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.effDate") }), effDate]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.amendNote") }), note]),
         ]),
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "New Text AR *" }), newTextAr]),
-          el("div", { className: "field" }, [el("label", { text: "New Text EN" }), newTextEn]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.newTextAr") }), newTextAr]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.newTextEn") }), newTextEn]),
         ]),
-        el("button", { type: "submit", className: "btn btn-primary", text: "Submit Amendment" }),
+        el("button", { type: "submit", className: "btn btn-primary", text: t("admin.submitAmend") }),
       ]
     );
   }
@@ -252,7 +272,7 @@ export async function render(container) {
       {
         onSubmit: async (e) => {
           e.preventDefault();
-          await executeWrite("Repeal Article", () =>
+          await executeWrite(t("admin.repealLabel"), () =>
             api.admin.repealArticle(targetLaw.value.trim(), artNum.value.trim(), {
               repealing_law_id: repealingLaw.value.trim(),
               repealing_instrument: repealingInst.value,
@@ -264,14 +284,14 @@ export async function render(container) {
       },
       [
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "Target Law ID *" }), targetLaw]),
-          el("div", { className: "field" }, [el("label", { text: "Article # *" }), artNum]),
-          el("div", { className: "field" }, [el("label", { text: "Repealing Law ID *" }), repealingLaw]),
-          el("div", { className: "field" }, [el("label", { text: "Repealing Instrument *" }), repealingInst]),
-          el("div", { className: "field" }, [el("label", { text: "Effective Date *" }), effDate]),
-          el("div", { className: "field" }, [el("label", { text: "Reason" }), reason]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.targetLaw") }), targetLaw]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.articleStar") }), artNum]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.repealingLaw") }), repealingLaw]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.repealingInst") }), repealingInst]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.effDate") }), effDate]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.reason") }), reason]),
         ]),
-        el("button", { type: "submit", className: "btn btn-danger", text: "Submit Article Repeal" }),
+        el("button", { type: "submit", className: "btn btn-danger", text: t("admin.submitRepeal") }),
       ]
     );
   }
@@ -287,14 +307,26 @@ export async function render(container) {
       el("option", { value: "replace", text: "replace" }),
     ]);
     const effDate = el("input", { type: "date", value: todayIso(), required: true });
-    const actingLaw = el("input", { type: "text", placeholder: "Required for suspend/resume/replace/active cancel" });
+    const actingLaw = el("input", {
+      type: "text",
+      placeholder: "Required for suspend/resume/replace/active cancel",
+    });
     const actingInst = makeInstrumentSelect("parliamentary_law");
     const effTo = el("input", { type: "date" });
     const reason = el("input", { type: "text", placeholder: "Lifecycle transition reason" });
 
-    const actingWrap = el("div", { className: "field" }, [el("label", { text: "Acting Law ID" }), actingLaw]);
-    const actingInstWrap = el("div", { className: "field" }, [el("label", { text: "Acting Instrument" }), actingInst]);
-    const effToWrap = el("div", { className: "field" }, [el("label", { text: "Effective To (suspend)" }), effTo]);
+    const actingWrap = el("div", { className: "field" }, [
+      el("label", { text: t("admin.actingLaw") }),
+      actingLaw,
+    ]);
+    const actingInstWrap = el("div", { className: "field" }, [
+      el("label", { text: t("admin.actingInst") }),
+      actingInst,
+    ]);
+    const effToWrap = el("div", { className: "field" }, [
+      el("label", { text: t("admin.effTo") }),
+      effTo,
+    ]);
 
     function syncVisibility() {
       const act = actionSelect.value;
@@ -320,47 +352,47 @@ export async function render(container) {
             effective_to: act === "suspend" && effTo.value ? effTo.value : null,
             reason: reason.value.trim(),
           };
-          await executeWrite(`Transition (${act})`, () =>
+          await executeWrite(t("admin.transitionLabel", { act }), () =>
             api.admin.transition(targetLaw.value.trim(), payload)
           );
         },
       },
       [
         el("div", { className: "form-grid" }, [
-          el("div", { className: "field" }, [el("label", { text: "Target Law ID *" }), targetLaw]),
-          el("div", { className: "field" }, [el("label", { text: "Action *" }), actionSelect]),
-          el("div", { className: "field" }, [el("label", { text: "Effective Date *" }), effDate]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.targetLaw") }), targetLaw]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.action") }), actionSelect]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.effDate") }), effDate]),
           actingWrap,
           actingInstWrap,
           effToWrap,
-          el("div", { className: "field" }, [el("label", { text: "Reason" }), reason]),
+          el("div", { className: "field" }, [el("label", { text: t("admin.reason") }), reason]),
         ]),
-        el("button", { type: "submit", className: "btn btn-primary", text: "Execute Transition" }),
+        el("button", { type: "submit", className: "btn btn-primary", text: t("admin.executeTransition") }),
       ]
     );
   }
 
   function redrawTabs() {
     const tabDefs = [
-      { id: "enact", label: "1. Enact Law / Decree", builder: renderEnactForm },
-      { id: "amend", label: "2. Amend Article", builder: renderAmendForm },
-      { id: "repeal", label: "3. Repeal Article", builder: renderRepealForm },
-      { id: "transition", label: "4. Lifecycle Transition", builder: renderTransitionForm },
+      { id: "enact", label: t("admin.tab.enact"), builder: renderEnactForm },
+      { id: "amend", label: t("admin.tab.amend"), builder: renderAmendForm },
+      { id: "repeal", label: t("admin.tab.repeal"), builder: renderRepealForm },
+      { id: "transition", label: t("admin.tab.transition"), builder: renderTransitionForm },
     ];
     tabsBar.replaceChildren(
-      ...tabDefs.map((t) =>
+      ...tabDefs.map((tab) =>
         el("button", {
           type: "button",
-          className: activeTab === t.id ? "tab-btn active" : "tab-btn",
-          text: t.label,
+          className: activeTab === tab.id ? "tab-btn active" : "tab-btn",
+          text: tab.label,
           onClick: () => {
-            activeTab = t.id;
+            activeTab = tab.id;
             redrawTabs();
           },
         })
       )
     );
-    const current = tabDefs.find((t) => t.id === activeTab) || tabDefs[0];
+    const current = tabDefs.find((tab) => tab.id === activeTab) || tabDefs[0];
     formHost.replaceChildren(current.builder());
   }
 

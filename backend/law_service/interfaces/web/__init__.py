@@ -11,7 +11,7 @@ _STATIC_DIR = Path(__file__).resolve().parent / "static"
 
 
 def mount_dashboard(app: FastAPI) -> None:
-    """Mount the zero-build SPA dashboard at `/dashboard` and redirect `/` to `/dashboard/`."""
+    """Mount the zero-build SPA at /dashboard (English + Arabic)."""
     app.mount(
         "/dashboard",
         StaticFiles(directory=str(_STATIC_DIR), html=True, check_dir=False),

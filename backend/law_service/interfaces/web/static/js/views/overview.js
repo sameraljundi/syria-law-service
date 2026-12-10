@@ -8,6 +8,7 @@ import {
   loadingPanel,
   shortHash,
 } from "../components.js";
+import { t, statusLabel } from "../i18n.js";
 import { clearUnreadBadge, pauseMonitor, pollNow, resumeMonitor } from "../monitor.js";
 import { on, store } from "../state.js";
 
@@ -19,13 +20,13 @@ function makeKpiCard(label, value, sub = "") {
   ]);
 }
 
-function makeBars(title, countsMap) {
+function makeBars(title, countsMap, formatLabel = formatInstrument) {
   const panel = el("div", { className: "panel" }, [
     el("div", { className: "panel-header" }, [el("h2", { className: "panel-title", text: title })]),
   ]);
   const entries = Object.entries(countsMap || {}).sort((a, b) => b[1] - a[1]);
   if (!entries.length) {
-    panel.appendChild(el("div", { className: "page-subtitle", text: "No records." }));
+    panel.appendChild(el("div", { className: "page-subtitle", text: t("overview.noRecords") }));
     return panel;
   }
   const maxVal = Math.max(...entries.map(([, v]) => v), 1);
@@ -33,7 +34,7 @@ function makeBars(title, countsMap) {
     const pct = Math.round((count / maxVal) * 100);
     panel.appendChild(
       el("div", { className: "bar-row" }, [
-        el("span", { text: formatInstrument(label) }),
+        el("span", { text: formatLabel(label) }),
         el("div", { className: "bar-track" }, [
           el("div", { className: "bar-fill", style: `width: ${pct}%` }),
         ]),
@@ -56,7 +57,12 @@ function makeEventRow(ev) {
         text: ev.law_id,
       }),
     ]),
-    el("td", { className: "mono", text: ev.article_number ? `Art.${ev.article_number} (v${ev.article_version || "?"})` : "—" }),
+    el("td", {
+      className: "mono",
+      text: ev.article_number
+        ? t("common.articleVer", { n: ev.article_number, v: ev.article_version || "?" })
+        : t("common.none"),
+    }),
     el("td", null, [
       ev.acting_law_id
         ? el("a", {
@@ -64,16 +70,16 @@ function makeEventRow(ev) {
             className: "mono",
             text: ev.acting_law_id,
           })
-        : el("span", { className: "mono", text: "—" }),
+        : el("span", { className: "mono", text: t("common.none") }),
     ]),
     el("td", null, [entityChips(ev.implementing_entities)]),
-    el("td", { dir: "auto", text: ev.reason || "—" }),
+    el("td", { dir: "auto", text: ev.reason || t("common.none") }),
   ]);
 }
 
 export async function render(container) {
   clearUnreadBadge();
-  container.replaceChildren(loadingPanel("Loading dashboard summary…"));
+  container.replaceChildren(loadingPanel(t("overview.loading")));
 
   let summary;
   try {
@@ -92,17 +98,17 @@ export async function render(container) {
 
   const header = el("div", { className: "page-header" }, [
     el("div", null, [
-      el("h1", { className: "page-title", text: "Legislative Overview" }),
+      el("h1", { className: "page-title", text: t("overview.title") }),
       el("div", {
         className: "page-subtitle",
-        text: `As of ${summary.as_of_date} · Real-time state machine & WORM audit ledger monitor`,
+        text: t("overview.subtitle", { date: summary.as_of_date }),
       }),
     ]),
     el("div", { className: "time-travel-bar" }, [
       el("button", {
         type: "button",
         className: "btn btn-sm",
-        text: store.monitorPaused ? "Resume polling" : "Pause polling",
+        text: store.monitorPaused ? t("overview.resumePolling") : t("overview.pausePolling"),
         onClick: () => {
           if (store.monitorPaused) resumeMonitor();
           else pauseMonitor();
@@ -112,34 +118,48 @@ export async function render(container) {
       el("button", {
         type: "button",
         className: "btn btn-sm",
-        text: "Poll now",
+        text: t("monitor.pollNow"),
         onClick: () => pollNow(),
       }),
       el("button", {
         type: "button",
         className: "btn btn-primary btn-sm",
-        text: "Refresh",
+        text: t("common.refresh"),
         onClick: () => render(container),
       }),
     ]),
   ]);
 
   const chainBadge = summary.chain_verified
-    ? el("span", { className: "badge badge-active", text: "WORM chain verified" })
+    ? el("span", { className: "badge badge-active", text: t("overview.chainVerified") })
     : el("span", {
         className: "badge badge-cancelled",
-        text: `Chain error: ${summary.chain_error || "tamper"}`,
+        text: t("overview.chainError", {
+          error: summary.chain_error || t("overview.chainTamper"),
+        }),
       });
 
   const kpis = el("div", { className: "grid-kpis" }, [
-    makeKpiCard("Visible Laws", summary.total_laws, `as of ${summary.as_of_date}`),
-    makeKpiCard("In Force", inForceCount, `active ${byAsOf.active || 0} · modified ${byAsOf.modified || 0}`),
-    makeKpiCard("Suspended", suspendedCount),
-    makeKpiCard("Scheduled", scheduledCount),
-    makeKpiCard("Replaced / Cancelled", retiredCount, `replaced ${byAsOf.replaced || 0} · cancelled ${byAsOf.cancelled || 0}`),
-    makeKpiCard("Article Versions", summary.total_article_versions),
+    makeKpiCard(
+      t("overview.kpi.visibleLaws"),
+      summary.total_laws,
+      t("overview.kpi.asOf", { date: summary.as_of_date })
+    ),
+    makeKpiCard(
+      t("overview.kpi.inForce"),
+      inForceCount,
+      t("overview.kpi.inForceSub", { active: byAsOf.active || 0, modified: byAsOf.modified || 0 })
+    ),
+    makeKpiCard(t("overview.kpi.suspended"), suspendedCount),
+    makeKpiCard(t("overview.kpi.scheduled"), scheduledCount),
+    makeKpiCard(
+      t("overview.kpi.retired"),
+      retiredCount,
+      t("overview.kpi.retiredSub", { replaced: byAsOf.replaced || 0, cancelled: byAsOf.cancelled || 0 })
+    ),
+    makeKpiCard(t("overview.kpi.articleVersions"), summary.total_article_versions),
     el("div", { className: "kpi-card" }, [
-      el("div", { className: "kpi-label", text: "Ledger Tip" }),
+      el("div", { className: "kpi-label", text: t("overview.kpi.ledgerTip") }),
       el("div", { className: "kpi-value", text: `#${summary.ledger_tip_seq}` }),
       el("div", { className: "kpi-sub", text: shortHash(summary.ledger_tip_hash) }),
       el("div", { style: "margin-top:6px" }, [chainBadge]),
@@ -147,19 +167,19 @@ export async function render(container) {
   ]);
 
   const breakdownGrid = el("div", { className: "grid-2" }, [
-    makeBars("By Instrument Type", summary.by_instrument_type),
-    makeBars("By Status (as of today)", summary.by_status_as_of),
+    makeBars(t("overview.byInstrument"), summary.by_instrument_type),
+    makeBars(t("overview.byStatus"), summary.by_status_as_of, statusLabel),
   ]);
 
   // Top implementing entities panel
   const entitiesPanel = el("div", { className: "panel" }, [
     el("div", { className: "panel-header" }, [
-      el("h2", { className: "panel-title", text: "Implementing Government Entities" }),
-      el("a", { href: "#/entities", text: "Open Entities & Impact →" }),
+      el("h2", { className: "panel-title", text: t("overview.entities") }),
+      el("a", { href: "#/entities", text: t("overview.openEntities") }),
     ]),
   ]);
   if (!summary.entities.length) {
-    entitiesPanel.appendChild(el("div", { className: "page-subtitle", text: "No implementing entities tagged yet." }));
+    entitiesPanel.appendChild(el("div", { className: "page-subtitle", text: t("overview.noEntities") }));
   } else {
     const entWrap = el("div", { className: "chip-list" });
     for (const item of summary.entities) {
@@ -179,7 +199,7 @@ export async function render(container) {
   const recentEvents = summary.recent_events || [];
   if (!recentEvents.length) {
     tbody.appendChild(
-      el("tr", null, [el("td", { colspan: 8, text: "No lifecycle events recorded yet." })])
+      el("tr", null, [el("td", { colspan: 8, text: t("overview.noEvents") })])
     );
   } else {
     for (const ev of recentEvents) {
@@ -189,21 +209,21 @@ export async function render(container) {
 
   const feedPanel = el("div", { className: "panel" }, [
     el("div", { className: "panel-header" }, [
-      el("h2", { className: "panel-title", text: "Live Lifecycle Change Feed" }),
-      el("span", { className: "page-subtitle", text: "Newest first · auto-updates every 10s" }),
+      el("h2", { className: "panel-title", text: t("overview.feed") }),
+      el("span", { className: "page-subtitle", text: t("overview.feedHint") }),
     ]),
     el("div", { className: "table-wrap" }, [
       el("table", null, [
         el("thead", null, [
           el("tr", null, [
-            el("th", { text: "Seq" }),
-            el("th", { text: "Effective" }),
-            el("th", { text: "Event" }),
-            el("th", { text: "Law / Decree" }),
-            el("th", { text: "Article" }),
-            el("th", { text: "Acting Instrument" }),
-            el("th", { text: "Affected Entities" }),
-            el("th", { text: "Reason" }),
+            el("th", { text: t("overview.col.seq") }),
+            el("th", { text: t("overview.col.effective") }),
+            el("th", { text: t("overview.col.event") }),
+            el("th", { text: t("overview.col.law") }),
+            el("th", { text: t("overview.col.article") }),
+            el("th", { text: t("overview.col.acting") }),
+            el("th", { text: t("overview.col.entities") }),
+            el("th", { text: t("overview.col.reason") }),
           ]),
         ]),
         tbody,

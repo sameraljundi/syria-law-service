@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>خدمة القانون الوطني — لوحة التحكم</title>
+  <link rel="stylesheet" href="/dashboard/css/app.css" />
+</head>
+<body class="locale-ar">
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">⚖</div>
+      <div>
+        <div class="brand-title" data-i18n="brand.title">خدمة القانون الوطني</div>
+        <div class="brand-sub" data-i18n="brand.sub">الوحدة أ · حقيقة تشريعية ذات حالة ومراقبة دورة الحياة</div>
+      </div>
+    </div>
+
+    <div class="identity-bar">
+      <button id="lang-switch-btn" type="button" class="btn btn-ghost btn-sm lang-switch" aria-label="اللغة">English</button>
+      <div id="demo-identity-wrap" class="demo-wrap hidden">
+        <label for="demo-identity-select" class="sr-only" data-i18n="identity.demoLabel">هوية تجريبية</label>
+        <select id="demo-identity-select" data-i18n-title="identity.demoTitle" title="تبديل الهوية التجريبية">
+          <option value="" data-i18n="identity.demoPlaceholder">هوية تجريبية…</option>
+        </select>
+      </div>
+      <input
+        id="api-key-input"
+        type="password"
+        data-i18n-placeholder="identity.apiPlaceholder"
+        placeholder="مفتاح X-API-Key (اختياري للقراءة العامة)"
+        autocomplete="off"
+        data-i18n-aria="identity.apiAria"
+        aria-label="مفتاح واجهة البرمجة"
+      />
+      <button id="api-key-apply" type="button" class="btn btn-primary btn-sm" data-i18n="identity.apply">تطبيق</button>
+      <button id="api-key-clear" type="button" class="btn btn-ghost btn-sm" data-i18n="identity.clear">مسح</button>
+      <span id="identity-badge" class="identity-badge" data-i18n="identity.loading">جارٍ التحميل…</span>
+    </div>
+  </header>
+
+  <div class="layout">
+    <nav class="sidebar" data-i18n-aria="nav.aria" aria-label="تنقل لوحة التحكم">
+      <a href="#/overview" class="nav-link" data-route="overview">
+        <span data-i18n="nav.overview">نظرة عامة</span>
+        <span id="changes-badge" class="nav-badge hidden" data-i18n-title="nav.changesBadge" title="تغييرات جديدة في دورة الحياة">0</span>
+      </a>
+      <a href="#/explorer" class="nav-link" data-route="explorer">
+        <span data-i18n="nav.explorer">المستكشف</span>
+      </a>
+      <a href="#/search" class="nav-link" data-route="search">
+        <span data-i18n="nav.search">مختبر البحث</span>
+      </a>
+      <a href="#/entities" class="nav-link" data-route="entities">
+        <span data-i18n="nav.entities">الجهات والأثر</span>
+      </a>
+      <a href="#/admin" class="nav-link" data-route="admin">
+        <span data-i18n="nav.admin">وحدة الإدارة</span>
+      </a>
+
+      <div class="sidebar-footer">
+        <div class="monitor-box">
+          <div class="monitor-row">
+            <span id="monitor-dot" class="dot dot-live"></span>
+            <span id="monitor-status-text" data-i18n="monitor.polling">استطلاع (10 ث)</span>
+          </div>
+          <div class="monitor-actions">
+            <button id="monitor-toggle-btn" type="button" class="btn btn-ghost btn-xs" data-i18n="monitor.pause">إيقاف</button>
+            <button id="monitor-poll-btn" type="button" class="btn btn-ghost btn-xs" data-i18n="monitor.pollNow">استطلاع الآن</button>
+          </div>
+        </div>
+      </div>
+    </nav>
+
+    <main id="view" class="main-view" tabindex="-1">
+      <div class="panel" data-i18n="shell.loading">جارٍ تحميل لوحة خدمة القانون الوطني…</div>
+    </main>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="/dashboard/js/app.js"></script>
+</body>
+</html>

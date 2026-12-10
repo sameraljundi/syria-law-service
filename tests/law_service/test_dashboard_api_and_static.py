@@ -245,10 +245,25 @@ def test_static_dashboard_mount_redirect_disable_and_rate_limit_exemption(
     assert r_html.status_code == 200
     assert "text/html" in r_html.headers["content-type"]
     assert 'id="view"' in r_html.text
+    assert 'lang="en"' in r_html.text
+    assert 'id="lang-switch-btn"' in r_html.text
+
+    r_ar = client.get("/dashboard/ar/")
+    assert r_ar.status_code == 200
+    assert "text/html" in r_ar.headers["content-type"]
+    assert 'lang="ar"' in r_ar.text
+    assert 'dir="rtl"' in r_ar.text
+    assert 'id="view"' in r_ar.text
+    assert "خدمة القانون الوطني" in r_ar.text
+
+    r_i18n = client.get("/dashboard/js/i18n.js")
+    assert r_i18n.status_code == 200
+    assert "initI18n" in r_i18n.text
 
     r_js = client.get("/dashboard/js/app.js")
     assert r_js.status_code == 200
     assert "javascript" in r_js.headers["content-type"]
+    assert "initI18n" in r_js.text
 
     r_root = client.get("/", follow_redirects=False)
     assert r_root.status_code in (302, 307)

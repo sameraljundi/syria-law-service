@@ -65,3 +65,4 @@ output/
 # local sqlite & signed snapshots
 data/*.sqlite
 data/law_snapshot/
+data/seed_logs/

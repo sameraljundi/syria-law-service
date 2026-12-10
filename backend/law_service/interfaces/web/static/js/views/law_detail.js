@@ -12,6 +12,7 @@ import {
   todayIso,
   wordDiff,
 } from "../components.js";
+import { t, statusLabel } from "../i18n.js";
 import { navigate } from "../router.js";
 
 function buildArticleVersionDates(law, events, articleNumber) {
@@ -33,12 +34,13 @@ function buildStatusSegments(law, events) {
   const lifecycleEvents = (events || []).filter(
     (ev) => !ev.article_number && ev.to_status
   );
+  const present = t("common.present");
   if (!lifecycleEvents.length) {
     return [
       {
         status: law.current_status,
         from: law.effective_from,
-        to: law.effective_to || "present",
+        to: law.effective_to || present,
       },
     ];
   }
@@ -49,7 +51,7 @@ function buildStatusSegments(law, events) {
     segments.push({
       status: curr.to_status,
       from: curr.effective_date,
-      to: next ? next.effective_date : (law.effective_to || "present"),
+      to: next ? next.effective_date : (law.effective_to || present),
     });
   }
   return segments;
@@ -59,7 +61,7 @@ export async function render(container, params) {
   const lawId = decodeURIComponent(params.lawId || "");
   const asOf = params.as_of || todayIso();
 
-  container.replaceChildren(loadingPanel(`Loading ${lawId} as of ${asOf}…`));
+  container.replaceChildren(loadingPanel(t("law.loading", { id: lawId, date: asOf })));
 
   let law;
   let history;
@@ -72,7 +74,7 @@ export async function render(container, params) {
     container.replaceChildren(
       el("div", null, [
         el("div", { className: "page-header" }, [
-          el("a", { href: "#/explorer", text: "← Back to Explorer" }),
+          el("a", { href: "#/explorer", text: t("law.back") }),
         ]),
         errorPanel(err),
       ])
@@ -93,7 +95,7 @@ export async function render(container, params) {
   const header = el("div", { className: "page-header" }, [
     el("div", null, [
       el("div", { style: "margin-bottom:6px" }, [
-        el("a", { href: "#/explorer", text: "← Back to Explorer" }),
+        el("a", { href: "#/explorer", text: t("law.back") }),
       ]),
       el("h1", { className: "page-title", dir: "auto", text: `${law.law_id} · ${law.law_number}` }),
       el("div", { className: "page-subtitle", dir: "auto", text: law.title_ar }),
@@ -102,7 +104,7 @@ export async function render(container, params) {
     el("div", { className: "chip-list" }, [
       statusBadge(law.status_as_of),
       el("span", { className: "badge badge-neutral", text: formatInstrument(law.instrument_type) }),
-      el("span", { className: "badge badge-neutral", text: `Rank ${law.authority_rank}` }),
+      el("span", { className: "badge badge-neutral", text: t("law.rank", { n: law.authority_rank }) }),
       el("span", { className: "badge badge-neutral", text: `v${law.version}` }),
     ]),
   ]);
@@ -111,15 +113,18 @@ export async function render(container, params) {
   const metaPanel = el("div", { className: "panel" }, [
     el("div", { className: "form-grid" }, [
       el("div", null, [
-        el("div", { className: "kpi-label", text: "Issuing Authority" }),
+        el("div", { className: "kpi-label", text: t("law.issuing") }),
         el("div", { text: law.issuing_authority }),
       ]),
       el("div", null, [
-        el("div", { className: "kpi-label", text: "Effective Range" }),
-        el("div", { className: "mono", text: `${law.effective_from} → ${law.effective_to || "present"}` }),
+        el("div", { className: "kpi-label", text: t("law.range") }),
+        el("div", {
+          className: "mono",
+          text: `${law.effective_from} → ${law.effective_to || t("common.present")}`,
+        }),
       ]),
       el("div", null, [
-        el("div", { className: "kpi-label", text: "Current Status / Superseded By" }),
+        el("div", { className: "kpi-label", text: t("law.currentSuperseded") }),
         el("div", { className: "chip-list" }, [
           statusBadge(law.current_status),
           law.superseded_by_law_id
@@ -132,7 +137,7 @@ export async function render(container, params) {
         ]),
       ]),
       el("div", null, [
-        el("div", { className: "kpi-label", text: "Implementing Entities" }),
+        el("div", { className: "kpi-label", text: t("law.entities") }),
         entityChips(law.implementing_entities),
       ]),
     ]),
@@ -144,19 +149,19 @@ export async function render(container, params) {
     el("button", {
       type: "button",
       className: d === asOf ? "btn btn-primary btn-xs mono" : "btn btn-xs mono",
-      text: d === today ? `${d} (today)` : d,
+      text: d === today ? t("law.todaySuffix", { date: d }) : d,
       onClick: () => navigate(`#/law/${encodeURIComponent(law.law_id)}?as_of=${encodeURIComponent(d)}`),
     })
   );
   const timeTravelPanel = el("div", { className: "panel" }, [
     el("div", { className: "panel-header" }, [
-      el("h2", { className: "panel-title", text: `Point-in-Time Reconstruction (as of ${asOf})` }),
+      el("h2", { className: "panel-title", text: t("law.pit", { date: asOf }) }),
       el("div", { className: "time-travel-bar" }, [
         dateInput,
         el("button", {
           type: "button",
           className: "btn btn-primary btn-sm",
-          text: "Load Date",
+          text: t("law.loadDate"),
           onClick: () => {
             const val = dateInput.value || today;
             navigate(`#/law/${encodeURIComponent(law.law_id)}?as_of=${encodeURIComponent(val)}`);
@@ -165,7 +170,7 @@ export async function render(container, params) {
       ]),
     ]),
     el("div", { className: "time-travel-bar" }, [
-      el("span", { className: "page-subtitle", text: "Timeline jumps:" }),
+      el("span", { className: "page-subtitle", text: t("law.timelineJumps") }),
       ...quickBtns,
     ]),
   ]);
@@ -173,7 +178,7 @@ export async function render(container, params) {
   // Status ribbon
   const segments = buildStatusSegments(law, events);
   const ribbonPanel = el("div", { className: "panel" }, [
-    el("h2", { className: "panel-title", text: "Lifecycle Status Ribbon" }),
+    el("h2", { className: "panel-title", text: t("law.ribbon") }),
     el(
       "div",
       { className: "status-ribbon" },
@@ -191,9 +196,9 @@ export async function render(container, params) {
     el("div", { className: "panel-header" }, [
       el("h2", {
         className: "panel-title",
-        text: `Consolidated Articles in Force (${law.articles.length})`,
+        text: t("law.articles", { n: law.articles.length }),
       }),
-      el("span", { className: "page-subtitle", text: `Evaluated on ${law.as_of_date}` }),
+      el("span", { className: "page-subtitle", text: t("law.evaluated", { date: law.as_of_date }) }),
     ]),
   ]);
 
@@ -201,7 +206,10 @@ export async function render(container, params) {
     articlesPanel.appendChild(
       el("div", {
         className: "notice notice-warn",
-        text: `No active articles are in force on ${law.as_of_date} (status on date: ${law.status_as_of}).`,
+        text: t("law.noArticles", {
+          date: law.as_of_date,
+          status: statusLabel(law.status_as_of),
+        }),
       })
     );
   } else {
@@ -212,12 +220,12 @@ export async function render(container, params) {
       const toggleBtn = el("button", {
         type: "button",
         className: "btn btn-sm",
-        text: "Version history",
+        text: t("law.versionHistory"),
         onClick: async () => {
           historyHost.classList.toggle("hidden");
           if (loadedHistory || historyHost.classList.contains("hidden")) return;
           loadedHistory = true;
-          historyHost.replaceChildren(el("div", { className: "page-subtitle", text: "Loading article versions…" }));
+          historyHost.replaceChildren(el("div", { className: "page-subtitle", text: t("law.loadingVersions") }));
 
           const pairs = buildArticleVersionDates(law, events, art.article_number);
           const fetched = [];
@@ -242,7 +250,7 @@ export async function render(container, params) {
 
           if (!uniqueByVer.length) {
             historyHost.replaceChildren(
-              el("div", { className: "page-subtitle", text: "No historical versions available for this article." })
+              el("div", { className: "page-subtitle", text: t("law.noVersions") })
             );
             return;
           }
@@ -257,10 +265,10 @@ export async function render(container, params) {
                 statusBadge(ver.status),
                 el("span", {
                   className: "mono",
-                  text: `${ver.effective_from} → ${ver.effective_to || "present"}`,
+                  text: `${ver.effective_from} → ${ver.effective_to || t("common.present")}`,
                 }),
-                el("span", { className: "mono", text: `enacted by ${ver.enacted_by_law_id}` }),
-                el("span", { className: "mono", text: `sha256: ${shortHash(ver.content_hash)}` }),
+                el("span", { className: "mono", text: t("law.enactedBy", { id: ver.enacted_by_law_id }) }),
+                el("span", { className: "mono", text: t("law.sha", { h: shortHash(ver.content_hash) }) }),
               ]),
               el("div", { className: "article-text", dir: "auto", text: ver.text_ar }),
               ver.text_en
@@ -269,12 +277,12 @@ export async function render(container, params) {
             ]);
             if (prev) {
               const diffBox = el("div", { className: "diff-box", dir: "auto" }, [
-                el("div", { className: "kpi-label", text: `Diff vs v${prev.version} (AR)` }),
+                el("div", { className: "kpi-label", text: t("law.diffAr", { n: prev.version }) }),
                 wordDiff(prev.text_ar, ver.text_ar),
               ]);
               if (prev.text_en || ver.text_en) {
                 diffBox.appendChild(
-                  el("div", { className: "kpi-label", style: "margin-top:6px", text: `Diff vs v${prev.version} (EN)` })
+                  el("div", { className: "kpi-label", style: "margin-top:6px", text: t("law.diffEn", { n: prev.version }) })
                 );
                 diffBox.appendChild(wordDiff(prev.text_en || "", ver.text_en || ""));
               }
@@ -289,14 +297,14 @@ export async function render(container, params) {
         el("div", { className: "article-card" }, [
           el("div", { className: "panel-header", style: "margin-bottom:6px" }, [
             el("div", { className: "chip-list" }, [
-              el("strong", { text: `Article ${art.article_number}` }),
+              el("strong", { text: t("law.article", { n: art.article_number }) }),
               el("span", { className: "badge badge-neutral", text: `v${art.version}` }),
               statusBadge(art.status),
               el("span", {
                 className: "mono",
-                text: `${art.effective_from} → ${art.effective_to || "present"}`,
+                text: `${art.effective_from} → ${art.effective_to || t("common.present")}`,
               }),
-              el("span", { className: "mono", text: `by ${art.enacted_by_law_id}` }),
+              el("span", { className: "mono", text: t("law.by", { id: art.enacted_by_law_id }) }),
             ]),
             toggleBtn,
           ]),
@@ -304,7 +312,7 @@ export async function render(container, params) {
           art.text_en
             ? el("div", { className: "article-text", dir: "auto", text: art.text_en })
             : null,
-          el("div", { className: "mono", text: `hash: ${art.content_hash}` }),
+          el("div", { className: "mono", text: t("law.hash", { h: art.content_hash }) }),
           historyHost,
         ])
       );
@@ -313,12 +321,12 @@ export async function render(container, params) {
 
   // Lifecycle timeline + relations + citation verifier
   const chainBadge = history?.chain_verified
-    ? el("span", { className: "badge badge-active", text: "WORM chain verified" })
-    : el("span", { className: "badge badge-cancelled", text: "Chain unverified" });
+    ? el("span", { className: "badge badge-active", text: t("law.chainVerified") })
+    : el("span", { className: "badge badge-cancelled", text: t("law.chainUnverified") });
 
   const timelinePanel = el("div", { className: "panel" }, [
     el("div", { className: "panel-header" }, [
-      el("h2", { className: "panel-title", text: `Lifecycle Audit Timeline (${events.length})` }),
+      el("h2", { className: "panel-title", text: t("law.timeline", { n: events.length }) }),
       chainBadge,
     ]),
     el(
@@ -329,19 +337,22 @@ export async function render(container, params) {
           el("div", { className: "chip-list" }, [
             el("span", { className: "mono", text: `#${ev.seq}` }),
             eventBadge(ev.event_type),
-            el("span", { className: "mono", text: `eff ${ev.effective_date}` }),
+            el("span", { className: "mono", text: t("law.eff", { date: ev.effective_date }) }),
             el("span", {
               className: "mono",
-              text: `${ev.from_status || "none"} → ${ev.to_status}`,
+              text: `${ev.from_status ? statusLabel(ev.from_status) : t("common.none")} → ${statusLabel(ev.to_status)}`,
             }),
             ev.article_number
-              ? el("span", { className: "mono", text: `Art.${ev.article_number} v${ev.article_version || "?"}` })
+              ? el("span", {
+                  className: "mono",
+                  text: `${t("common.articleAbbr", { n: ev.article_number })} v${ev.article_version || "?"}`,
+                })
               : null,
             ev.acting_law_id
               ? el("a", {
                   href: `#/law/${encodeURIComponent(ev.acting_law_id)}`,
                   className: "mono",
-                  text: `acting: ${ev.acting_law_id}`,
+                  text: t("law.acting", { id: ev.acting_law_id }),
                 })
               : null,
           ]),
@@ -349,7 +360,11 @@ export async function render(container, params) {
           el("div", {
             className: "mono",
             style: "margin-top:4px;color:#475569",
-            text: `actor: ${ev.actor_id} · ${shortHash(ev.prev_hash)} → ${shortHash(ev.event_hash)}`,
+            text: t("law.actor", {
+              id: ev.actor_id,
+              prev: shortHash(ev.prev_hash),
+              next: shortHash(ev.event_hash),
+            }),
           }),
         ])
       )
@@ -362,7 +377,7 @@ export async function render(container, params) {
   function relationList(title, list, pickOther) {
     const box = el("div", { className: "panel" }, [el("h2", { className: "panel-title", text: title })]);
     if (!list.length) {
-      box.appendChild(el("div", { className: "page-subtitle", text: "None recorded." }));
+      box.appendChild(el("div", { className: "page-subtitle", text: t("law.noneRecorded") }));
       return box;
     }
     for (const rel of list) {
@@ -374,7 +389,10 @@ export async function render(container, params) {
             el("a", { href: `#/law/${encodeURIComponent(other)}`, className: "mono", text: other }),
             el("span", { className: "mono", text: rel.effective_date }),
             rel.target_articles?.length
-              ? el("span", { className: "mono", text: `arts: ${rel.target_articles.join(", ")}` })
+              ? el("span", {
+                  className: "mono",
+                  text: t("law.arts", { list: rel.target_articles.join(", ") }),
+                })
               : null,
           ]),
           rel.note ? el("div", { dir: "auto", text: rel.note }) : null,
@@ -385,18 +403,18 @@ export async function render(container, params) {
   }
 
   const relationsGrid = el("div", { className: "grid-2" }, [
-    relationList(`Incoming Relations (${incoming.length})`, incoming, (r) => r.source_law_id),
-    relationList(`Outgoing Relations (${outgoing.length})`, outgoing, (r) => r.target_law_id),
+    relationList(t("law.incoming", { n: incoming.length }), incoming, (r) => r.source_law_id),
+    relationList(t("law.outgoing", { n: outgoing.length }), outgoing, (r) => r.target_law_id),
   ]);
 
   // Verify a citation mini-form
-  const citArt = el("input", { type: "text", placeholder: "Article (optional)" });
-  const citVer = el("input", { type: "number", min: "1", placeholder: "Pinned version (optional)" });
+  const citArt = el("input", { type: "text", placeholder: t("law.articlePh") });
+  const citVer = el("input", { type: "number", min: "1", placeholder: t("law.pinnedPh") });
   const citAsOf = el("input", { type: "date", value: asOf });
   const citOut = el("div", { style: "margin-top:10px" });
 
   const verifyPanel = el("div", { className: "panel" }, [
-    el("h2", { className: "panel-title", text: "Verify Citation Against This Law" }),
+    el("h2", { className: "panel-title", text: t("law.verifyTitle") }),
     el(
       "form",
       {
@@ -404,7 +422,7 @@ export async function render(container, params) {
         style: "margin-top:10px",
         onSubmit: async (e) => {
           e.preventDefault();
-          citOut.replaceChildren(el("div", { className: "page-subtitle", text: "Verifying…" }));
+          citOut.replaceChildren(el("div", { className: "page-subtitle", text: t("law.verifying") }));
           try {
             const payload = {
               citation: {
@@ -427,7 +445,7 @@ export async function render(container, params) {
                   ? el("span", { className: "mono", text: `affecting=${res.affecting_law_id}` })
                   : null,
               ]),
-              el("div", { dir: "auto", style: "margin-top:6px", text: res.detail || "Aligned." })
+              el("div", { dir: "auto", style: "margin-top:6px", text: res.detail || t("law.aligned") })
             );
           } catch (err) {
             citOut.replaceChildren(errorPanel(err));
@@ -435,10 +453,10 @@ export async function render(container, params) {
         },
       },
       [
-        el("div", { className: "field" }, [el("label", { text: "Article #" }), citArt]),
-        el("div", { className: "field" }, [el("label", { text: "Pinned Version" }), citVer]),
-        el("div", { className: "field" }, [el("label", { text: "As Of" }), citAsOf]),
-        el("button", { type: "submit", className: "btn btn-primary", text: "Verify Citation" }),
+        el("div", { className: "field" }, [el("label", { text: t("law.articleNum") }), citArt]),
+        el("div", { className: "field" }, [el("label", { text: t("law.pinnedVersion") }), citVer]),
+        el("div", { className: "field" }, [el("label", { text: t("law.asOf") }), citAsOf]),
+        el("button", { type: "submit", className: "btn btn-primary", text: t("law.verifyBtn") }),
       ]
     ),
     citOut,

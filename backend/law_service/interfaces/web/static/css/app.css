@@ -137,11 +137,17 @@ a:hover {
 
 .sidebar {
   background: var(--surface);
-  border-right: 1px solid var(--border);
+  border-inline-end: 1px solid var(--border);
   padding: 16px 12px;
   display: flex;
   flex-direction: column;
   gap: 4px;
+}
+
+.lang-switch {
+  color: #e2e8f0 !important;
+  border-color: #334155 !important;
+  min-width: 72px;
 }
 
 .nav-link {
@@ -526,7 +532,7 @@ table {
 
 th,
 td {
-  text-align: left;
+  text-align: start;
   padding: 9px 10px;
   border-bottom: 1px solid var(--border);
   vertical-align: top;
@@ -539,6 +545,13 @@ th {
   color: var(--muted);
   background: var(--surface-alt);
   white-space: nowrap;
+}
+
+html[dir="rtl"] th,
+html[dir="rtl"] .kpi-label,
+html[dir="rtl"] .badge {
+  text-transform: none;
+  letter-spacing: 0;
 }
 
 th.sortable {
@@ -583,10 +596,13 @@ tr:hover td {
 }
 
 .timeline-item {
-  border-left: 3px solid var(--primary);
+  border-inline-start: 3px solid var(--primary);
   padding: 6px 12px;
   background: var(--surface-alt);
-  border-radius: 0 8px 8px 0;
+  border-start-start-radius: 0;
+  border-start-end-radius: 8px;
+  border-end-end-radius: 8px;
+  border-end-start-radius: 0;
 }
 
 .article-card {
@@ -715,7 +731,7 @@ pre.json-box {
 /* Toasts */
 .toast-container {
   position: fixed;
-  right: 18px;
+  inset-inline-end: 18px;
   bottom: 18px;
   z-index: 60;
   display: flex;
@@ -735,16 +751,16 @@ pre.json-box {
   background: #0f172a;
   color: #f8fafc;
   font-size: 13px;
-  border-left: 4px solid #3b82f6;
+  border-inline-start: 4px solid #3b82f6;
 }
 .toast-warn {
-  border-left-color: #f59e0b;
+  border-inline-start-color: #f59e0b;
 }
 .toast-error {
-  border-left-color: #ef4444;
+  border-inline-start-color: #ef4444;
 }
 .toast-ok {
-  border-left-color: #22c55e;
+  border-inline-start-color: #22c55e;
 }
 .toast-close {
   background: none;
@@ -762,10 +778,11 @@ pre.json-box {
   .sidebar {
     flex-direction: row;
     flex-wrap: wrap;
-    border-right: none;
+    border-inline-end: none;
     border-bottom: 1px solid var(--border);
   }
   .sidebar-footer {
     display: none;
   }
 }
+

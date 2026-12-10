@@ -1,5 +1,6 @@
 import { api } from "./api.js";
 import { toast } from "./components.js";
+import { initI18n, t } from "./i18n.js";
 import { initMonitor, pollNow, toggleMonitor } from "./monitor.js";
 import { dispatch, registerRoute, setOnRouteMatch, startRouter } from "./router.js";
 import { getApiKey, setApiKey, store } from "./state.js";
@@ -14,12 +15,14 @@ function updateIdentityBadge(whoami) {
   const badge = document.getElementById("identity-badge");
   if (!badge) return;
   if (!whoami) {
-    badge.textContent = "Identity unavailable";
+    badge.textContent = t("identity.unavailable");
     badge.classList.remove("is-authority");
     return;
   }
   const entPart = whoami.entity_id ? ` · ${whoami.entity_id}` : "";
-  const writePart = whoami.is_write_authority ? " · WRITE" : " · READ-ONLY";
+  const writePart = whoami.is_write_authority
+    ? ` · ${t("identity.write")}`
+    : ` · ${t("identity.readOnly")}`;
   badge.textContent = `${whoami.consumer_id} (${whoami.tier}${entPart}${writePart})`;
   badge.classList.toggle("is-authority", Boolean(whoami.is_write_authority));
 }
@@ -41,7 +44,13 @@ async function refreshIdentity({ reDispatch = false } = {}) {
   } catch (err) {
     store.whoami = null;
     updateIdentityBadge(null);
-    toast(`Authentication failed (${err.status || "error"}): ${err.detail || err.message}`, "error");
+    toast(
+      t("identity.authFailed", {
+        status: err.status || "error",
+        detail: err.detail || err.message,
+      }),
+      "error"
+    );
   }
   if (reDispatch) {
     await dispatch();
@@ -59,7 +68,7 @@ async function loadDemoIdentities() {
       return;
     }
     select.replaceChildren(
-      new Option("Demo identity…", ""),
+      new Option(t("identity.demoPlaceholder"), ""),
       ...identities.map((id) => new Option(id.label, id.api_key))
     );
     const currentKey = getApiKey();
@@ -121,6 +130,7 @@ function highlightActiveNav(path) {
 }
 
 async function boot() {
+  initI18n();
   wireIdentityControls();
 
   registerRoute("/overview", renderOverview);

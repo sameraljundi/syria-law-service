@@ -1,4 +1,14 @@
 // Reusable safe DOM helpers, badges, sortable tables, toasts, and word-level LCS diff.
+import {
+  EVENT_LABELS,
+  eventLabel,
+  impactLabel,
+  instrumentLabel,
+  statusLabel,
+  t,
+} from "./i18n.js";
+
+export { EVENT_LABELS };
 
 export function escapeHtml(str) {
   return String(str ?? "")
@@ -52,18 +62,18 @@ export function shortHash(h) {
   return `${String(h).slice(0, 10)}…`;
 }
 
-export function formatInstrument(t) {
-  return String(t || "").replaceAll("_", " ");
+export function formatInstrument(type) {
+  return instrumentLabel(type);
 }
 
 export function statusBadge(status) {
   const s = String(status || "unknown").toLowerCase();
-  return el("span", { className: `badge badge-${s}`, text: s });
+  return el("span", { className: `badge badge-${s}`, text: statusLabel(s) });
 }
 
 export function impactBadge(status) {
   const s = String(status || "not_found").toLowerCase();
-  return el("span", { className: `badge badge-${s}`, text: s.replaceAll("_", " ") });
+  return el("span", { className: `badge badge-${s}`, text: impactLabel(s) });
 }
 
 const EVENT_TYPE_CLASS = {
@@ -78,24 +88,12 @@ const EVENT_TYPE_CLASS = {
   law_replaced: "replaced",
 };
 
-export const EVENT_LABELS = {
-  law_created: "New instrument registered",
-  law_scheduled: "Scheduled",
-  law_activated: "Entered into force",
-  law_amended: "Article amended",
-  article_status_changed: "Article repealed",
-  law_suspended: "Suspended",
-  law_resumed: "Resumed",
-  law_cancelled: "Repealed / cancelled",
-  law_replaced: "Replaced / superseded",
-};
-
 export function eventBadge(eventType) {
   const key = String(eventType || "").toLowerCase();
   const variant = EVENT_TYPE_CLASS[key] || "neutral";
   return el("span", {
     className: `badge badge-${variant}`,
-    text: EVENT_LABELS[key] || key,
+    text: eventLabel(key),
   });
 }
 
@@ -122,17 +120,24 @@ export function entityChips(entities, onClick = null) {
   return wrap;
 }
 
-export function loadingPanel(message = "Loading…") {
-  return el("div", { className: "panel", text: message });
+export function loadingPanel(message = null) {
+  return el("div", { className: "panel", text: message || t("common.loading") });
 }
 
 export function errorPanel(err) {
   const box = el("div", { className: "notice notice-error" });
-  const title = err?.status ? `Request failed (${err.status})` : "Error";
+  const title = err?.status
+    ? t("common.requestFailed", { status: err.status })
+    : t("common.error");
   box.appendChild(el("strong", { text: `${title}: ` }));
   box.appendChild(el("span", { text: err?.detail || err?.message || String(err) }));
   if (err?.correlationId) {
-    box.appendChild(el("div", { className: "mono", text: `Correlation ID: ${err.correlationId}` }));
+    box.appendChild(
+      el("div", {
+        className: "mono",
+        text: t("common.correlationId", { id: err.correlationId }),
+      })
+    );
   }
   return box;
 }
@@ -145,7 +150,7 @@ export function toast(message, kind = "info") {
     el("button", {
       type: "button",
       className: "toast-close",
-      "aria-label": "Dismiss",
+      "aria-label": t("common.dismiss"),
       text: "×",
       onClick: () => node.remove(),
     }),
@@ -208,7 +213,7 @@ export function renderSortableTable({ columns, rows, initialSortKey = null, init
     if (!sorted.length) {
       tbody.appendChild(
         el("tr", null, [
-          el("td", { colspan: columns.length, text: "No matching records." }),
+          el("td", { colspan: columns.length, text: t("common.noRecords") }),
         ])
       );
     } else {
