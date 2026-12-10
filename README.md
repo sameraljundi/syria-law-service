@@ -1,69 +1,94 @@
-# Syrian Legal AI
+# National Law Service (`national-law-service`)
 
-Bilingual (Arabic/English) RAG assistant for Syrian legislation and business guides.
+Independent, LLM-free, stateful legislative authority service (**Module A**) designed to plug into any **Government**, **Semi-Government**, or **Private** AI system as a trusted, read-only source of national legal truth.
 
-**Architecture:** [`final_architecture_v2.1.md`](final_architecture_v2.1.md) (v2.3) — includes full **folder and file guide**  
-**Operations manual:** [`docs/operations/operations_manual.md`](docs/operations/operations_manual.md) — TMB tiers, query journey, when to run what  
-**Testing strategy:** [`docs/testing_strategy.md`](docs/testing_strategy.md) — quality pyramid, API vs browser journey, CI matrix  
-**Production hosting:** [`docs/operations/production_hosting.md`](docs/operations/production_hosting.md)  
-**After translation / sanitize:** [`data/REMINDER_AFTER_TRANSLATION.md`](data/REMINDER_AFTER_TRANSLATION.md)
+**Architecture & Integration Guide:** [`docs/national_law_service_architecture.md`](docs/national_law_service_architecture.md)
 
-## Folder structure (summary)
+---
+
+## Core Capabilities
+
+* **Durable Law & Article Lifecycle State Machine:** `DRAFT` → `SCHEDULED` → `ACTIVE` → `MODIFIED` / `SUSPENDED` → `CANCELLED` / `REPLACED`, with DB-enforced non-overlapping half-open intervals `[effective_from, effective_to)` and norm-hierarchy repeal guards (`Constitution 100 > Parliamentary Law / Legislative Decree 90 > Presidential Decree 80 > Cabinet Resolution 70 > National Regulation 60`).
+* **Point-in-Time (`as_of`) Truth:** Reconstructs consolidated laws and exact article versions in force on any historical or current date.
+* **Single-Owner Authority & Tiered RBAC:** Only `central_authority` may enact, amend, or transition laws; `gov_ministry`, `semi_gov`, and `private` consumers are strictly read-only with clearance and domain isolation.
+* **WORM Hash-Chained Audit Ledger:** Every lifecycle transition is appended to a SHA-256 hash-chained, tamper-evident event log (`UPDATE`/`DELETE` blocked at DB trigger level).
+* **Four Plug-In Surfaces Behind One Contract (`NationalLawPort`):**
+  1. **REST API (`/v1/laws/*`, `/v1/releases/*`, `/v1/admin/*`)** with OpenAPI 3.1, `ETag` `304`, rate limiting, and `X-Correlation-ID`.
+  2. **MCP AI Tool Server** exposing 6 read-only tools (`search_laws`, `get_law_as_of`, `get_article_as_of`, `get_law_history`, `verify_citation`, `check_citation_impacts`).
+  3. **Python Consumer SDK** (`HttpNationalLawAdapter` + `NormPrecedenceComposer` for layering Module B Entity Admin Decrees below Module A with automatic `NEEDS_LEGAL_REVIEW` cascade alerts).
+  4. **Signed Air-Gapped Snapshot Sync** (`laws.sqlite` + `embeddings.npz` + SHA-256 `release_manifest.json` + detached `Ed25519` signature) via `SnapshotNationalLawAdapter`.
+
+---
+
+## Repository Structure
 
 ```text
-backend/          Orchestrator API (:8010) — main_orchestrator.py, orchestrator/, tools/
-frontend/         SvelteKit UI (Vercel in prod)
-ingestion/        ETL, guides ingest, sync_laws_to_pg
-config/           YAML: schema, retrieval profiles, domains, graph, tenants
-data/             Manifests (legislation, guides); raw/ is gitignored
-migrations/       Postgres SQL (001–005)
-scripts/          Ops CLI (sanitize, validate, journey p95, parliament translate)
-tests/            Unit + journey + retrieval baselines
-docs/operations/  Operations manual, TMB, runbook, hosting
+backend/
+├── Dockerfile.law-service            # Standalone container image (:8015)
+├── law_service/                      # Modular DDD / Hexagonal package (Module A)
+│   ├── domain/                       # Pure stdlib core (FSM, DAG, WORM events, policies, ports)
+│   ├── application/                  # CQRS-lite LawCommandService, LawQueryService, CitationImpactService
+│   ├── infrastructure/               # Postgres + SQLite persistence & temporal hybrid retrieval
+│   ├── distribution/                 # Ed25519 signed air-gapped snapshot builder, verifier & adapter
+│   ├── interfaces/                   # FastAPI REST API + 6 read-only MCP tools
+│   ├── sdk/                          # HttpNationalLawAdapter, NormPrecedenceComposer, client factory
+│   └── requirements.txt
+└── orchestrator/
+    └── law_service_acl.py            # Reference read-only Anti-Corruption Layer for AI runtimes
+config/
+└── law_service_consumers.yaml        # Tiered consumer RBAC & rate-limit config
+docs/
+└── national_law_service_architecture.md
+migrations/                           # Postgres DDL (001, 003, 005, 006) + migration runners
+scripts/
+├── build_law_snapshot.py             # Build & Ed25519-sign air-gapped snapshot bundles
+└── verify_law_snapshot.py            # Fail-closed offline snapshot verifier
+tests/
+└── law_service/                      # Unit, persistence, API, auth, MCP, snapshot & E2E parity tests
+docker-compose.law.yml                # Standalone Postgres + Qdrant + national-law-service stack
 ```
 
-| Folder | Role |
-|--------|------|
-| `backend/orchestrator/` | Intent, plan, execute, guardrails, auth, memory |
-| `backend/tools/` | RAG, PG lookup, alias resolver, legal graph, text_clean |
-| `backend/app/` | **Deprecated** LangGraph stack (:8000) |
-| `archive/` | Old docs/code — reference only |
+---
 
-Every file’s job is listed under **Repository folder structure** in [`final_architecture_v2.1.md`](final_architecture_v2.1.md).
+## Quick Start
 
-## Local development
-
+### 1. Run the Test Suite (Zero Setup)
 ```bash
-cp .env.example .env
-# Start Postgres, Qdrant, orchestrator (:8010), frontend (:5173)
-docker compose -f docker-compose.yml -f docker-compose.override.yml up postgres qdrant orchestrator frontend
+uv run --no-project --python 3.12 \
+  --with pytest --with fastapi --with httpx --with pyyaml \
+  --with numpy --with pydantic --with cryptography \
+  pytest tests/ -v
 ```
 
-- API: `http://localhost:8010/health`
-- UI: `http://localhost:5173` (or your Vite port)
-- LLM/embeddings: Ollama on the host (`OLLAMA_BASE_URL` in `.env`)
-
-## Production (free / low-cost)
-
-| Layer | Service |
-|-------|---------|
-| Frontend | **Vercel** (`frontend/`, set `VITE_PUBLIC_API_URL`) |
-| API | **Render** or **Fly** (`Dockerfile.orchestrator` at repo root) |
-| Postgres | Neon / Supabase / Render |
-| Vectors | Qdrant Cloud |
-| LLM | Hosted OpenAI-compatible API (not local Ollama) |
-
-See [`docs/operations/production_hosting.md`](docs/operations/production_hosting.md).
-
+### 2. Run Locally (SQLite Mode)
 ```bash
-# Build orchestrator image (from repo root)
-docker build -f Dockerfile.orchestrator -t syrian-legal-orchestrator .
+export LAW_SERVICE_CENTRAL_API_KEY="central-secret-key"
+export LAW_SERVICE_GOV_ECONOMY_API_KEY="gov-economy-key"
+export LAW_SERVICE_SQLITE_PATH="data/national_law_service.sqlite"
+
+PYTHONPATH=backend uv run --no-project --python 3.12 \
+  --with fastapi --with uvicorn --with pyyaml --with numpy --with pydantic --with cryptography \
+  uvicorn law_service.interfaces.http.app:create_app --factory --port 8015
+```
+* Health: `http://localhost:8015/health`
+* OpenAPI Docs: `http://localhost:8015/docs`
+
+### 3. Run Full Docker Stack (Postgres + Qdrant + Service)
+```bash
+docker compose -f docker-compose.law.yml up --build -d
 ```
 
-## Do not commit
+### 4. Build & Verify a Signed Air-Gapped Snapshot
+```bash
+uv run --no-project --python 3.12 --with cryptography --with numpy \
+  python scripts/build_law_snapshot.py \
+  --sqlite-db data/national_law_service.sqlite \
+  --output-dir dist/snapshot-2026-12 \
+  --release-id rel-2026-12-10 \
+  --generate-keypair-dir dist/keys
 
-Secrets (`.env`), `data/raw` PDFs, `data/_archive`, `*.bak`, debug logs, `test_results.json`. Use `.env.example` as the template.
-
-## License / data
-
-Official Syrian legislation sources may have their own terms. Do not assume `data/raw` PDFs are free to redistribute publicly.
+uv run --no-project --python 3.12 --with cryptography --with numpy \
+  python scripts/verify_law_snapshot.py \
+  --snapshot-dir dist/snapshot-2026-12 \
+  --public-key dist/keys/authority_public.pem
+```

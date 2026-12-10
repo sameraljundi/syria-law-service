@@ -1,8 +1,0 @@
-{
-  "mode": "offline",
-  "recall_at_5": 1.0,
-  "ndcg_at_5": 1.9606,
-  "hybrid_rrf_k": 60,
-  "hybrid_fusion": "rrf",
-  "case_count": 247
-}

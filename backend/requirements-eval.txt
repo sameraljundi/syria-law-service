@@ -1,8 +1,0 @@
-# Ragas evaluation — install ONLY in a one-off container, NOT the main backend.
-# Installing here into the running backend breaks langgraph (see requirements.txt pins).
-#
-#   docker-compose run --rm --no-deps eval python scripts/eval_rag.py --live --ragas
-#
--r requirements.txt
-ragas==0.1.21
-datasets>=2.14.0,<3.0.0
