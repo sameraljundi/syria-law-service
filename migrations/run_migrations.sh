@@ -1,12 +1,11 @@
 #!/usr/bin/env bash
-# Run all migrations in order.
+# Run all National Law Service Postgres migrations in order.
 # Usage:   ./migrations/run_migrations.sh
 # Docker:  docker compose exec postgres bash /migrations/run_migrations.sh
 
-set -e
+set -euo pipefail
 
-# FIX — no hardcoded password fallback; fail fast if POSTGRES_URL unset
-if [ -z "$POSTGRES_URL" ]; then
+if [ -z "${POSTGRES_URL:-}" ]; then
   echo "❌ POSTGRES_URL is not set. Export it before running migrations."
   exit 1
 fi
@@ -14,12 +13,15 @@ fi
 DIR="$(cd "$(dirname "$0")" && pwd)"
 
 echo "▶ Migration 001 — laws table"
-psql "$POSTGRES_URL" -f "$DIR/001_create_laws_table.sql"
+psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/001_create_laws_table.sql"
 
-echo "▶ Migration 002 — opportunities table"
-psql "$POSTGRES_URL" -f "$DIR/002_create_opportunities_table.sql"
+echo "▶ Migration 003 — canonical_id"
+psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/003_canonical_id.sql"
 
-echo "▶ Migration 003 — extend enums"
-psql "$POSTGRES_URL" -f "$DIR/003_extend_enums.sql"
+echo "▶ Migration 005 — extend laws catalog"
+psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/005_laws_catalog_extend.sql"
+
+echo "▶ Migration 006 — national law lifecycle, article versioning & WORM ledger"
+psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/006_national_law_lifecycle.sql"
 
 echo "✅ All migrations complete."

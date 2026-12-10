@@ -1,0 +1,379 @@
+"""Write-plane application service for Central Legal Authority lifecycle mutations."""
+from __future__ import annotations
+
+from typing import Callable, Optional
+
+from law_service.application.commands import (
+    AmendArticleCommand,
+    EnactLawCommand,
+    RepealArticleCommand,
+    TransitionLawCommand,
+)
+from law_service.application.dtos import CommandReceipt
+from law_service.domain import (
+    ArticleStatus,
+    ArticleVersion,
+    CanonicalLawId,
+    ConsumerAccessPolicy,
+    ConsumerPrincipal,
+    EffectiveRange,
+    InvalidStateTransitionError,
+    InvalidValueObjectError,
+    Law,
+    LawAction,
+    LawNotFoundError,
+    LawRelation,
+    LawStatus,
+    RelationType,
+    UnitOfWorkPort,
+)
+
+_INITIAL_ARTICLE_STATUS_MAP: dict[LawStatus, ArticleStatus] = {
+    LawStatus.DRAFT: ArticleStatus.DRAFT,
+    LawStatus.SCHEDULED: ArticleStatus.SCHEDULED,
+    LawStatus.ACTIVE: ArticleStatus.ACTIVE,
+}
+
+
+class LawCommandService:
+    """Executes validated, audited write commands exclusively for `CENTRAL_AUTHORITY` principals."""
+
+    def __init__(
+        self,
+        uow_factory: Callable[[], UnitOfWorkPort],
+        *,
+        on_law_mutated: Optional[Callable[[Law], None]] = None,
+    ) -> None:
+        self._uow_factory = uow_factory
+        self._on_law_mutated = on_law_mutated
+
+    def _notify_mutated(self, *laws: Optional[Law]) -> None:
+        if self._on_law_mutated is None:
+            return
+        for law in laws:
+            if law is not None:
+                self._on_law_mutated(law)
+
+    def enact_law(
+        self,
+        command: EnactLawCommand,
+        principal: ConsumerPrincipal,
+    ) -> CommandReceipt:
+        ConsumerAccessPolicy.assert_can_write(principal, action="enact_law")
+        if command.initial_status not in _INITIAL_ARTICLE_STATUS_MAP:
+            raise InvalidStateTransitionError(
+                f"Cannot enact law directly into status '{command.initial_status.value}'"
+            )
+
+        cid = CanonicalLawId(command.law_id).value
+        art_status = _INITIAL_ARTICLE_STATUS_MAP[command.initial_status]
+        eff_range = EffectiveRange(effective_from=command.effective_from, effective_to=None)
+
+        initial_articles = tuple(
+            ArticleVersion(
+                law_id=cid,
+                article_number=item.article_number,
+                version=1,
+                title_ar=item.title_ar,
+                title_en=item.title_en,
+                text_ar=item.text_ar,
+                text_en=item.text_en,
+                status=art_status,
+                effective_range=eff_range,
+                enacted_by_law_id=cid,
+            )
+            for item in command.articles
+        )
+
+        new_law = Law.enact_or_draft(
+            law_id=cid,
+            law_number=command.law_number,
+            title_ar=command.title_ar,
+            title_en=command.title_en,
+            year=command.year,
+            instrument_type=command.instrument_type,
+            issuing_authority=command.issuing_authority,
+            effective_from=command.effective_from,
+            initial_status=command.initial_status,
+            articles=initial_articles,
+            domains=command.domains,
+            implementing_entities=command.implementing_entities,
+            clearance_level=command.clearance_level,
+            summary_ar=command.summary_ar,
+            summary_en=command.summary_en,
+            keywords=command.keywords,
+            aliases=command.aliases,
+            actor_id=principal.consumer_id,
+            occurred_at=command.occurred_at,
+            reason=command.reason,
+        )
+
+        superseded_law: Optional[Law] = None
+        with self._uow_factory() as uow:
+            if uow.laws.get_by_id(cid) is not None:
+                raise InvalidValueObjectError(f"Law '{cid}' is already registered")
+
+            if command.supersedes_law_id:
+                sup_id = CanonicalLawId(command.supersedes_law_id).value
+                superseded_law = uow.laws.get_by_id(sup_id)
+                if superseded_law is not None:
+                    superseded_law.replace(
+                        superseding_law_id=cid,
+                        superseding_instrument=new_law.instrument_type,
+                        effective_date=command.effective_from,
+                        actor_id=principal.consumer_id,
+                        occurred_at=command.occurred_at,
+                        reason=f"Superseded by {cid}",
+                    )
+                    uow.laws.save(superseded_law)
+
+                uow.relations.add_relation(
+                    LawRelation(
+                        source_law_id=cid,
+                        target_law_id=sup_id,
+                        relation_type=RelationType.SUPERSEDES,
+                        effective_date=command.effective_from,
+                        note=command.reason,
+                    )
+                )
+
+            uow.laws.save(new_law)
+            tip_seq, tip_hash = uow.ledger.get_tip()
+            uow.commit()
+
+        self._notify_mutated(superseded_law, new_law)
+        return CommandReceipt(
+            law_id=new_law.id.value,
+            status=new_law.status,
+            aggregate_version=new_law.version,
+            effective_date=command.effective_from,
+            ledger_tip_seq=tip_seq,
+            ledger_tip_hash=tip_hash,
+        )
+
+    def amend_article(
+        self,
+        command: AmendArticleCommand,
+        principal: ConsumerPrincipal,
+    ) -> CommandReceipt:
+        ConsumerAccessPolicy.assert_can_write(principal, action="amend_article")
+        target_id = CanonicalLawId(command.target_law_id).value
+        amending_id = CanonicalLawId(command.amending_law_id).value
+
+        with self._uow_factory() as uow:
+            law = uow.laws.get_by_id(target_id)
+            if law is None:
+                raise LawNotFoundError(f"Target law '{target_id}' not found")
+
+            new_ver = law.amend_article(
+                article_number=command.article_number,
+                new_text_ar=command.new_text_ar,
+                new_text_en=command.new_text_en,
+                title_ar=command.title_ar,
+                title_en=command.title_en,
+                amending_law_id=amending_id,
+                amending_instrument=command.amending_instrument,
+                effective_date=command.effective_date,
+                actor_id=principal.consumer_id,
+                occurred_at=command.occurred_at,
+                amendment_note=command.amendment_note,
+            )
+            uow.laws.save(law)
+
+            if amending_id != law.id.value:
+                uow.relations.add_relation(
+                    LawRelation(
+                        source_law_id=amending_id,
+                        target_law_id=law.id.value,
+                        relation_type=RelationType.AMENDS,
+                        effective_date=command.effective_date,
+                        target_articles=(new_ver.article_number,),
+                        note=command.amendment_note or "",
+                    )
+                )
+
+            tip_seq, tip_hash = uow.ledger.get_tip()
+            uow.commit()
+
+        self._notify_mutated(law)
+        return CommandReceipt(
+            law_id=law.id.value,
+            status=law.status,
+            aggregate_version=law.version,
+            effective_date=command.effective_date,
+            ledger_tip_seq=tip_seq,
+            ledger_tip_hash=tip_hash,
+            affected_article_number=new_ver.article_number,
+            affected_article_version=new_ver.version,
+        )
+
+    def repeal_article(
+        self,
+        command: RepealArticleCommand,
+        principal: ConsumerPrincipal,
+    ) -> CommandReceipt:
+        ConsumerAccessPolicy.assert_can_write(principal, action="repeal_article")
+        target_id = CanonicalLawId(command.target_law_id).value
+        repealing_id = CanonicalLawId(command.repealing_law_id).value
+
+        with self._uow_factory() as uow:
+            law = uow.laws.get_by_id(target_id)
+            if law is None:
+                raise LawNotFoundError(f"Target law '{target_id}' not found")
+
+            cancelled_ver = law.repeal_article(
+                article_number=command.article_number,
+                repealing_law_id=repealing_id,
+                repealing_instrument=command.repealing_instrument,
+                effective_date=command.effective_date,
+                actor_id=principal.consumer_id,
+                occurred_at=command.occurred_at,
+                reason=command.reason,
+            )
+            uow.laws.save(law)
+
+            if repealing_id != law.id.value:
+                uow.relations.add_relation(
+                    LawRelation(
+                        source_law_id=repealing_id,
+                        target_law_id=law.id.value,
+                        relation_type=RelationType.AMENDS,
+                        effective_date=command.effective_date,
+                        target_articles=(cancelled_ver.article_number,),
+                        note=command.reason or f"Repealed article {cancelled_ver.article_number}",
+                    )
+                )
+
+            tip_seq, tip_hash = uow.ledger.get_tip()
+            uow.commit()
+
+        self._notify_mutated(law)
+        return CommandReceipt(
+            law_id=law.id.value,
+            status=law.status,
+            aggregate_version=law.version,
+            effective_date=command.effective_date,
+            ledger_tip_seq=tip_seq,
+            ledger_tip_hash=tip_hash,
+            affected_article_number=cancelled_ver.article_number,
+            affected_article_version=cancelled_ver.version,
+        )
+
+    def transition_law(
+        self,
+        command: TransitionLawCommand,
+        principal: ConsumerPrincipal,
+    ) -> CommandReceipt:
+        ConsumerAccessPolicy.assert_can_write(
+            principal, action=f"transition_{command.action.value}"
+        )
+        target_id = CanonicalLawId(command.target_law_id).value
+        acting_id = (
+            CanonicalLawId(command.acting_law_id).value
+            if command.acting_law_id is not None
+            else None
+        )
+
+        with self._uow_factory() as uow:
+            law = uow.laws.get_by_id(target_id)
+            if law is None:
+                raise LawNotFoundError(f"Target law '{target_id}' not found")
+
+            relation_to_record: Optional[RelationType] = None
+
+            if command.action == LawAction.SCHEDULE:
+                law.schedule(
+                    effective_from=command.effective_date,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=command.reason or "Scheduled for entry into force",
+                )
+            elif command.action == LawAction.ACTIVATE:
+                law.activate(
+                    effective_from=command.effective_date,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=command.reason or "Activated",
+                )
+            elif command.action == LawAction.SUSPEND:
+                if not acting_id or command.acting_instrument is None:
+                    raise InvalidStateTransitionError(
+                        "SUSPEND requires both `acting_law_id` and `acting_instrument`"
+                    )
+                law.suspend(
+                    acting_law_id=acting_id,
+                    acting_instrument=command.acting_instrument,
+                    effective_from=command.effective_date,
+                    effective_to=command.effective_to,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=command.reason,
+                )
+                relation_to_record = RelationType.SUSPENDS
+            elif command.action == LawAction.RESUME:
+                if not acting_id or command.acting_instrument is None:
+                    raise InvalidStateTransitionError(
+                        "RESUME requires both `acting_law_id` and `acting_instrument`"
+                    )
+                law.resume(
+                    acting_law_id=acting_id,
+                    acting_instrument=command.acting_instrument,
+                    resume_date=command.effective_date,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=command.reason,
+                )
+            elif command.action == LawAction.CANCEL:
+                law.cancel(
+                    repealing_law_id=acting_id,
+                    repealing_instrument=command.acting_instrument,
+                    effective_date=command.effective_date,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=command.reason,
+                )
+                if acting_id:
+                    relation_to_record = RelationType.REPEALS
+            elif command.action == LawAction.REPLACE:
+                if not acting_id or command.acting_instrument is None:
+                    raise InvalidStateTransitionError(
+                        "REPLACE requires both `acting_law_id` and `acting_instrument`"
+                    )
+                law.replace(
+                    superseding_law_id=acting_id,
+                    superseding_instrument=command.acting_instrument,
+                    effective_date=command.effective_date,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=command.reason,
+                )
+                relation_to_record = RelationType.SUPERSEDES
+            else:
+                raise InvalidStateTransitionError(
+                    f"Action '{command.action.value}' must be dispatched via dedicated article commands"
+                )
+
+            uow.laws.save(law)
+            if relation_to_record is not None and acting_id and acting_id != law.id.value:
+                uow.relations.add_relation(
+                    LawRelation(
+                        source_law_id=acting_id,
+                        target_law_id=law.id.value,
+                        relation_type=relation_to_record,
+                        effective_date=command.effective_date,
+                        note=command.reason,
+                    )
+                )
+
+            tip_seq, tip_hash = uow.ledger.get_tip()
+            uow.commit()
+
+        self._notify_mutated(law)
+        return CommandReceipt(
+            law_id=law.id.value,
+            status=law.status,
+            aggregate_version=law.version,
+            effective_date=command.effective_date,
+            ledger_tip_seq=tip_seq,
+            ledger_tip_hash=tip_hash,
+        )

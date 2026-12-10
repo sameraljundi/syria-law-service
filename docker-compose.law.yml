@@ -1,0 +1,48 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-securepassword123}
+      POSTGRES_DB: sovereign_legal_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pg_law_data:/var/lib/postgresql/data
+      - ./migrations:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d sovereign_legal_db"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  qdrant:
+    image: qdrant/qdrant:v1.11.0
+    ports:
+      - "6333:6333"
+    volumes:
+      - qdrant_law_data:/qdrant/storage
+
+  national-law-service:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile.law-service
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      POSTGRES_URL: postgresql://postgres:${POSTGRES_PASSWORD:-securepassword123}@postgres:5432/sovereign_legal_db
+      QDRANT_URL: http://qdrant:6333
+      LAW_SERVICE_STORAGE: postgres
+      LAW_SERVICE_CENTRAL_API_KEY: ${LAW_SERVICE_CENTRAL_API_KEY:-}
+      LAW_SERVICE_GOV_ECONOMY_API_KEY: ${LAW_SERVICE_GOV_ECONOMY_API_KEY:-}
+      LAW_SERVICE_GOV_FINANCE_API_KEY: ${LAW_SERVICE_GOV_FINANCE_API_KEY:-}
+      LAW_SERVICE_SEMI_GOV_API_KEY: ${LAW_SERVICE_SEMI_GOV_API_KEY:-}
+      LAW_SERVICE_PRIVATE_API_KEY: ${LAW_SERVICE_PRIVATE_API_KEY:-}
+    ports:
+      - "8015:8015"
+    restart: unless-stopped
+
+volumes:
+  pg_law_data:
+  qdrant_law_data:

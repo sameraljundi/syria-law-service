@@ -1,0 +1,67 @@
+# Consumer access configuration for National Law Service (Module A)
+# Tiers:
+#   - central_authority : Sole write authority (Official Gazette / MoJ Legislative Office)
+#   - gov_ministry      : Read-only Government Ministries / Agencies (clearance <= gov_internal)
+#   - semi_gov          : Read-only Semi-Governmental / Public Enterprises (clearance <= semi_gov_restricted)
+#   - private           : Read-only Private Sector / Legal Tech (clearance <= public)
+version: "1.0"
+
+auth:
+  require_auth_for_reads: false
+  # SHA-256 hex digests allow secret-free config files while dev/test keys can also use env vars.
+  default_anonymous_tier: private
+  default_anonymous_rate_limit_per_minute: 60
+
+consumers:
+  central-gazette:
+    tier: central_authority
+    entity_id: central_legal_authority
+    clearance: sovereign_authority
+    can_view_drafts: true
+    allowed_domains: []
+    rate_limit_per_minute: 300
+    api_key_env: LAW_SERVICE_CENTRAL_API_KEY
+
+  ministry-of-economy:
+    tier: gov_ministry
+    entity_id: ministry_of_economy
+    clearance: gov_internal
+    can_view_drafts: false
+    allowed_domains: []
+    rate_limit_per_minute: 240
+    api_key_env: LAW_SERVICE_GOV_ECONOMY_API_KEY
+
+  ministry-of-finance:
+    tier: gov_ministry
+    entity_id: ministry_of_finance
+    clearance: gov_internal
+    can_view_drafts: false
+    allowed_domains: []
+    rate_limit_per_minute: 240
+    api_key_env: LAW_SERVICE_GOV_FINANCE_API_KEY
+
+  public-electricity-corp:
+    tier: semi_gov
+    entity_id: public_electricity_corp
+    clearance: semi_gov_restricted
+    can_view_drafts: false
+    allowed_domains:
+      - administrative
+      - commercial
+      - energy
+      - infrastructure
+      - tax
+    rate_limit_per_minute: 120
+    api_key_env: LAW_SERVICE_SEMI_GOV_API_KEY
+
+  private-legal-tech:
+    tier: private
+    entity_id: private_legal_tech
+    clearance: public
+    can_view_drafts: false
+    allowed_domains:
+      - commercial
+      - investment
+      - tax
+    rate_limit_per_minute: 60
+    api_key_env: LAW_SERVICE_PRIVATE_API_KEY
