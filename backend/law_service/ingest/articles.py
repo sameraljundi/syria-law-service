@@ -4,6 +4,8 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass, replace
 
+from law_service.ingest.article_ordinals import ordinal_heading_candidates
+
 UNSPLIT_ARTICLE_NUMBER = "unsplit"
 _LONG_UNSPLIT_CHARS = 8000
 
@@ -53,7 +55,7 @@ _CITED_LAW_TAIL_RE = re.compile(rf"^[\s\)\]/]*(?:من\s*(?:{_LAW_NOUN})(?![{_AR}
 # These follow a cited number, but an article can also begin with them.
 _CITATION_TAIL_RE = re.compile(
     r"^\s*(?:"
-    r"من|هذه|هذا|السابق(?:ة)?|المذكور(?:ة)?|نفسه(?:ا)?|ذاتها|رقم|بعنوان|"
+    r"من|هذه|هذا|السابق(?:ة)?|المذكور(?:ة)?|المعدلة|نفسه(?:ا)?|ذاتها|رقم|بعنوان|"
     r"(?:و?حتى|إلى|الى)\s+(?:(?:ال)?مادة|نهاية|\d)"
     r")(?:\s|$|[.،,)\d])"
 )
@@ -62,11 +64,17 @@ _MAX_NUMBER_GAP = 3
 _CITATION_PREFIX_RE = re.compile(
     rf"(?<![{_AR}])(?:"
     r"[وف]?(?:في|من|على|إلى|الى|عن|بموجب|وفق|وفقا|وفقاً|طبقا|طبقاً|ضمن|حتى)|"
-    r"أحكام|احكام|لأحكام|لاحكام|بأحكام|"
+    r"أحكام|احكام|لأحكام|لاحكام|بأحكام|هذه|"
     r"رقم|ذات|نفس|"
     r"مقدمة|البند|الفقرة|عنوان"
     r")\s*$"
 )
+# "تلغى المادة 82 ويستعاض عنها": the verb acts on a cited article, unless 82 is next in order.
+_CHANGE_VERB_PREFIX_RE = re.compile(
+    rf"(?<![{_AR}])[وف]?(?:[يت]لغى|[يت]عدل|تعديل|[يت]ضاف|[يت]ستبدل)(?:\s+(?:مطلع|نص|أحكام|احكام))?\s*$"
+)
+_FIRST_ARTICLE_RE = re.compile(rf"[^{_AR}]*(?:الـ*مادة|مادة){_PUNCT}1(?!\d)")
+_ENACTING_FORMULA_RE = re.compile(r"(?:يرسم|يصدر|يقرر|قرر)\s*ما\s*(?:يلي|يأتي|ياتي)")
 # A page break can leave the word "المادة" alone on the line above its heading.
 _STRAY_HEADER_WORD_RE = re.compile(r"(?:^|\n)[ \t]*(?:الـ*مادة|مادة)[ \t]*\n\s*$")
 
@@ -144,6 +152,14 @@ def _is_only_heading_for_number(text: str, match: re.Match[str]) -> bool:
     return later.search(text, match.end()) is None
 
 
+def _is_in_preamble(text: str, match: re.Match[str], last_number: int) -> bool:
+    """True for "وعلى المادة 39 منه ... يرسم ما يلي" before the first article."""
+    if last_number or int(match.group(1)) == 1:
+        return False
+    formula = _ENACTING_FORMULA_RE.search(text, match.end())
+    return formula is not None and _FIRST_ARTICLE_RE.match(text, formula.end()) is not None
+
+
 def _is_citation(text: str, match: re.Match[str], last_number: int) -> bool:
     """True when `المادة N` cites an article instead of opening one.
 
@@ -162,6 +178,8 @@ def _is_citation(text: str, match: re.Match[str], last_number: int) -> bool:
         return not (is_next and _is_only_heading_for_number(text, match))
     if is_next:
         return False
+    if _CHANGE_VERB_PREFIX_RE.search(prefix) or _is_in_preamble(text, match, last_number):
+        return True
     tail = _rest_of_line(text, number_end)
     if last_number < number <= last_number + _MAX_NUMBER_GAP and _OPENS_WITH_WHOEVER_RE.match(tail):
         return False
@@ -214,7 +232,7 @@ def _missing_heading(text: str, number: int, start: int, end: int) -> _Heading |
             if _GLUED_CITATION_RE.search(before):
                 continue
             prefix = _previous_context(text, match.start()).rstrip(" \t:،,")
-            if _CITATION_PREFIX_RE.search(prefix):
+            if _CITATION_PREFIX_RE.search(prefix) or _CHANGE_VERB_PREFIX_RE.search(prefix):
                 continue
             return _Heading(match.start(), match.end(), number)
     return None
@@ -242,6 +260,20 @@ def _fill_sequence_gaps(text: str, headings: list[_Heading]) -> list[_Heading]:
     return filled
 
 
+def _ordinal_headings(text: str) -> list[_Heading]:
+    """Read "المادة الأولى، المادة الثانية" in a law that writes no article number in digits."""
+    headings: list[_Heading] = []
+    last_number = 0
+    for match, number in ordinal_heading_candidates(text):
+        prefix = _previous_context(text, match.start()).rstrip(" \t:،,")
+        if _CITED_LAW_TAIL_RE.match(text[match.end() : match.end() + 60]) or _CITATION_PREFIX_RE.search(prefix):
+            continue
+        if last_number < number <= last_number + (_MAX_NUMBER_GAP if last_number else 1):
+            headings.append(_Heading(match.start(), match.end(), number))
+            last_number = number
+    return headings if len(headings) > 1 else []
+
+
 def _headings(text: str) -> list[_Heading]:
     headings: list[_Heading] = []
     last_number = 0
@@ -256,16 +288,45 @@ def _headings(text: str) -> list[_Heading]:
             heading = _Heading(match.start(), match.end(), int(match.group(1)), mukarrar)
         headings.append(replace(heading, start=_heading_start(text, heading.start)))
         last_number = heading.number
-    return _fill_sequence_gaps(text, headings)
+    return _fill_sequence_gaps(text, headings) or _ordinal_headings(text)
 
 
 def _as_unsplit(text: str) -> ArticleSplit:
     return ArticleSplit(articles=((UNSPLIT_ARTICLE_NUMBER, text),), unsplit=True)
 
 
+def _normalised_body(body: str) -> str:
+    return (body or "").translate(_DIGIT_MAP).strip()
+
+
+@dataclass(frozen=True)
+class ArticleSection:
+    """One heading of a law as printed, before sections with the same number are joined."""
+
+    number: str
+    before: str
+    text: str
+
+
+def article_sections(body: str) -> tuple[ArticleSection, ...]:
+    """Return every article heading in text order, with the text before and after it."""
+    text = _normalised_body(body)
+    headings = _headings(text)
+    ends = [heading.start for heading in headings[1:]] + [len(text)]
+    starts = [0] + [heading.end for heading in headings]
+    return tuple(
+        ArticleSection(
+            number=_article_number(heading.number, heading.mukarrar),
+            before=text[start : heading.start].strip(),
+            text=heading.lead + text[heading.end : end].strip(),
+        )
+        for heading, start, end in zip(headings, starts, ends)
+    )
+
+
 def split_articles(body: str) -> ArticleSplit:
     """Split on Arabic article headers. Internal numbered clauses stay inside articles."""
-    text = (body or "").translate(_DIGIT_MAP).strip()
+    text = _normalised_body(body)
     if not text:
         return ArticleSplit(articles=((UNSPLIT_ARTICLE_NUMBER, ""),), unsplit=True)
 

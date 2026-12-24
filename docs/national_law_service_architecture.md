@@ -79,6 +79,34 @@ Links made by the import carry a note with the word `unconfirmed`. They come fro
 | `amends` | The text changes, adds, or repeals **part** of the target law, or extends it. `target_articles` lists the articles that the text names. |
 | `refers_to` | The text only cites the target law. It is no reason for a warning. |
 
+### Warnings about a text
+
+These keywords tell a consumer to open the source before it cites a text. None of them changes the status of a law.
+
+| Keyword | Meaning |
+|---|---|
+| `quoted_articles`, `quoted_article:11` | The law amends another law and quotes its article 11. The stored article 11 is text of the amended law. Never cite it as an article of this law. If the law has its own article with the same number, both texts are in the stored article. |
+| `text_from_scan` | The text was read from a scan by a program, so a digit or a word can be wrong. |
+| `scan_text_doubtful` | The number or year in the scanned text differs from the title. Check the original before using it. A date in such a text is not used as the start date when its year is wrong. |
+| `id_corrected_from:PRES-DEC-10-2023` | The title held a misread number. The law has the number from the archive's file name, and this was its earlier ID. |
+| `wrong_source_text:LEG-DECREE-27-2016` | The source page shows the text of another law. The text is not stored, and the law is also marked `missing_body`. |
+| `same_text_as:PRES-DEC-2-2022` | Another law ID holds the same text. |
+| `broken_letters`, `broken_letters_article:20` | The PDF lost letters in at least one line of article 20. |
+
+### Corrected law IDs
+
+Three decrees had a misread number or year in their ID. They were corrected in the sixth import:
+
+| Earlier ID | Correct ID |
+|---|---|
+| `PRES-DEC-10-2023` | `PRES-DEC-104-2026` |
+| `PRES-DEC-176-2022` | `PRES-DEC-164-2026` |
+| `PRES-DEC-165-2016` | `PRES-DEC-165-2026` |
+
+- Every later import and release must keep the keyword `id_corrected_from:<earlier ID>` on these laws, so that a consumer can trace an old audit entry.
+- If the real decree 10/2023, 176/2022 or 165/2016 is ever added, tell the consumers before the release. It would take an ID that once named another text.
+- Tell the consumers before any other law ID changes.
+
 ### Check before a new import is accepted
 
 `scripts/batch_ingest_raw.py` writes `content_review` in its report. It lists the laws whose highest article number is much larger than their article count, and the laws that hold fewer articles or words than in the previous database. A person reads this list before the new version is accepted.

@@ -35,6 +35,7 @@ from law_service.ingest.application_period import (
     parse_in_force_date,
 )
 from law_service.ingest.articles import split_articles
+from law_service.ingest.broken_letters import mark_broken_letters
 from law_service.ingest.clean import clean_extracted_text
 from law_service.ingest.corpus_check import review_corpus, severe_losses
 from law_service.ingest.corpus_spelling import repair_corpus_spelling
@@ -58,7 +59,19 @@ from law_service.ingest.identity import (
     resolve_identity,
 )
 from law_service.ingest.law_names import LawNames
+from law_service.ingest.marsoum_archive import (
+    ID_CORRECTED_PREFIX,
+    SCAN_TEXT_DOUBTFUL_MARKER,
+    TEXT_FROM_SCAN_MARKER,
+    ArchiveRecord,
+    ScanCheck,
+    check_scan_text,
+    correct_title,
+    read_archive_record,
+)
+from law_service.ingest.quoted_articles import quoted_article_keywords
 from law_service.ingest.relations import extract_relation_candidates
+from law_service.ingest.shared_text import mark_shared_texts
 from law_service.ingest.supplements import fill_missing_articles
 
 UNCONFIRMED_LINK_NOTE = (
@@ -282,6 +295,11 @@ def source_file_sha256(path: Path) -> str:
     return hasher.hexdigest()
 
 
+def _decree_number(law_id: str) -> Optional[str]:
+    """Return "102" for PRES-DEC-102-2026, and None for an instrument that is no decree."""
+    return law_id.split("-")[-2] if "DEC" in law_id else None
+
+
 def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw], Optional[dict[str, str]]]:
     raw = extract_source_text(path)
     kind = "marsoum" if source_tag == "syrian_memory_marsoum" else "parliament"
@@ -300,12 +318,20 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
             "path": str(path),
             "reason": "ministerial decision left out of Module A",
         }
+    archive = ArchiveRecord()
+    identity_path = path
+    if kind == "marsoum":
+        archive = read_archive_record(path, cleaned.marsoum_headers.get("id", ""))
+        archive_title = correct_title(title_hint, archive)
+        if archive_title != title_hint:
+            title_hint = archive_title
+            identity_path = path.with_name(re.sub(r"[/:]", " ", archive_title) + path.suffix)
     year_hint = None
     header_date = (cleaned.marsoum_headers.get("date") or "").strip()
     if len(header_date) >= 4 and header_date[:4].isdigit():
         year_hint = int(header_date[:4])
     identity = resolve_identity(
-        path,
+        identity_path,
         identity_text,
         title_hint=title_hint,
         year_hint=year_hint,
@@ -313,7 +339,7 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
     )
     if identity is None and identity_text != cleaned.metadata_text:
         identity = resolve_identity(
-            path,
+            identity_path,
             cleaned.metadata_text,
             title_hint=title_hint,
             year_hint=year_hint,
@@ -343,14 +369,20 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
         year_hint=identity.year,
         body=body,
     )
-    in_force = parse_in_force_date(
+    scan = ScanCheck()
+    if archive.is_scan:
+        scan = check_scan_text(
+            body, number=_decree_number(identity.law_id), year=identity.year, archive_year=year_hint
+        )
+    # A misread year makes every date in the text unreliable. The archive's own date stays.
+    in_force = None if scan.wrong_year else parse_in_force_date(
         body,
         issue_date=issue_date or date_parse.value,
         publication_date=publication_date,
         year_hint=identity.year,
     )
     effective_from = in_force or date_parse.value
-    effective_to = parse_end_of_application(
+    effective_to = None if scan.wrong_year else parse_end_of_application(
         body,
         start=effective_from,
         issue_date=issue_date or date_parse.value,
@@ -366,8 +398,8 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
     )
     title_ar = clean_source_title(path, identity.title_hint or title_hint or identity.law_number)[:500]
     if cleaned.marsoum_headers.get("title"):
-        title_ar = cleaned.marsoum_headers["title"][:500]
-    aliases = filename_aliases(path, title_ar)
+        title_ar = title_hint[:500]
+    aliases = filename_aliases(identity_path, title_ar)
     keywords = [
         f"date_precision:{date_precision}",
         f"source:{source_tag}",
@@ -383,6 +415,15 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
     if effective_to:
         keywords.append(f"end_date:{effective_to.isoformat()}")
     keywords.extend(supplement_keywords)
+    keywords.extend(quoted_article_keywords(body))
+    if archive.is_scan:
+        keywords.append(TEXT_FROM_SCAN_MARKER)
+    if scan.doubtful:
+        keywords.append(SCAN_TEXT_DOUBTFUL_MARKER)
+    if identity_path != path:
+        misread = parse_filename_identity(path, year_hint=year_hint)
+        if misread:
+            keywords.append(f"{ID_CORRECTED_PREFIX}{misread.law_id}")
     if split.unsplit:
         keywords.append("unsplit")
     if missing_body:
@@ -436,8 +477,9 @@ def _prefer_collision(current: PreparedLaw, incoming: PreparedLaw) -> PreparedLa
 
 
 def finalize_corpus(laws: list[PreparedLaw]) -> list[PreparedLaw]:
-    """Apply what needs every law: spelling seen in other laws, and later extensions."""
-    return apply_extensions(repair_corpus_spelling(laws))
+    """Apply what needs every law: texts stored twice, spelling seen in other laws, and later extensions."""
+    repaired = repair_corpus_spelling(mark_shared_texts(laws))
+    return apply_extensions(mark_broken_letters(repaired))
 
 
 def prepare_corpus(

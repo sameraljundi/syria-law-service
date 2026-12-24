@@ -78,6 +78,7 @@ _BODY_START_RE = re.compile(
     r")"
 )
 
+_MARKDOWN_RE = re.compile(r"\*\*|(?m:^[ \t]*#{1,6}[ \t]+)")
 _MARSOUM_RULE_RE = re.compile(r"^={10,}\s*$", re.M)
 
 
@@ -89,6 +90,11 @@ class CleanedDocument:
     metadata_text: str
     body: str
     marsoum_headers: dict[str, str]
+
+
+def _strip_markdown(text: str) -> str:
+    """Remove the bold and heading signs that the scan reader added around headings."""
+    return _MARKDOWN_RE.sub("", text)
 
 
 def strip_bidi_controls(text: str) -> str:
@@ -310,7 +316,7 @@ def clean_extracted_text(raw: str, *, source_kind: str = "parliament") -> Cleane
     marsoum_headers, without_sidecar = parse_marsoum_headers(normalized)
     metadata_text = _normalize_unicode(raw)
     if source_kind == "marsoum":
-        body = _drop_chrome_lines(_cut_footer(without_sidecar))
+        body = _drop_chrome_lines(_cut_footer(_strip_markdown(without_sidecar)))
     else:
         body = _extract_legal_body(normalized)
     return CleanedDocument(

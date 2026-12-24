@@ -7,6 +7,7 @@ to the bundle. Law IDs stay unchanged.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import sqlite3
 import sys
@@ -40,6 +41,10 @@ REQUIRED_IDS = (
     "LAW-1-2016",
     "LEG-DECREE-84-1953",
     "LAW-31-2006",
+    "LEG-DECREE-28-2013",
+    "LAW-32-2017",
+    "LAW-3-2001",
+    "LAW-91-1959",
 )
 MARKER_QUERIES = (
     ("start_date:in_force", "SELECT id FROM laws WHERE instr(keywords_json, 'start_date:in_force') > 0 ORDER BY id LIMIT 1"),
@@ -182,10 +187,19 @@ def _copy_sample_db(source_db: Path, dest_db: Path, law_ids: list[str]) -> None:
         dst.commit()
 
 
-def _write_format_notes(output_dir: Path, *, release_id: str, law_ids: list[str], public_key_name: str) -> None:
+def _write_format_notes(
+    output_dir: Path,
+    *,
+    release_id: str,
+    law_ids: list[str],
+    public_key_name: str,
+    source_sha256: str,
+) -> None:
     notes = f"""# Sample law snapshot format notes
 
-This bundle is a 20-law format-test sample, not an accepted rebuilt corpus.
+This bundle is a 20-law sample for tests. It is not a full release of the national corpus.
+
+Taken from the national database with SHA-256 `{source_sha256}`.
 
 ## Files
 
@@ -217,10 +231,16 @@ Required coverage:
 - one law marked `start_date:in_force`
 - one law marked `source_status:not_in_force`
 - one law marked `missing_body`
+- `LEG-DECREE-28-2013`, whose end date was moved by four later laws, and `LAW-32-2017`, the last of them
+- `LAW-3-2001`, which amends `LAW-91-1959` and stores the quoted articles 11 and 12 of that law as its own articles
 
 Laws in this sample:
 
 {chr(10).join(f"- `{law_id}`" for law_id in law_ids)}
+
+## Start and end dates
+
+The end date is the first day the law no longer applies, not its last day. A law applies on day `d` when start <= d < end. No end date means no end is known. `extended_by:<law id>` in the keywords names each later law that moved the end.
 
 ## Status and links
 
@@ -246,7 +266,7 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Build a 20-law signed sample snapshot.")
     parser.add_argument("--sqlite-db", default="data/national_law_service.sqlite")
     parser.add_argument("--output-dir", default="dist/sample-law-release")
-    parser.add_argument("--release-id", default="sample-rel-2026-12-23-check2")
+    parser.add_argument("--release-id", default="sample-rel-2026-12-24-import5")
     return parser.parse_args(argv)
 
 
@@ -281,6 +301,7 @@ def main(argv: list[str] | None = None) -> int:
             release_id=args.release_id,
             law_ids=law_ids,
             public_key_name=pub_path.name,
+            source_sha256=hashlib.sha256(source_db.read_bytes()).hexdigest(),
         )
         summary = {
             "status": "ok",
