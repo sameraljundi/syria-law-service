@@ -40,3 +40,7 @@ class LawNotFoundError(LawDomainError):
 
 class ArticleNotFoundError(LawDomainError):
     """Raised when a referenced article cannot be found on a law."""
+
+
+class AmbiguousLawNameError(LawDomainError):
+    """Raised when a name or number belongs to several laws, so no single law can be returned."""

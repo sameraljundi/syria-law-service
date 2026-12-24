@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from law_service import __version__
 from law_service.domain import (
+    AmbiguousLawNameError,
     ArticleNotFoundError,
     AuditChainTamperError,
     GraphCycleError,
@@ -35,6 +36,7 @@ _EXCEPTION_STATUS_MAP: tuple[tuple[type[Exception], int], ...] = (
     (UnauthorizedActionError, 403),
     (LawNotFoundError, 404),
     (ArticleNotFoundError, 404),
+    (AmbiguousLawNameError, 409),
     (InvalidStateTransitionError, 409),
     (NormHierarchyViolationError, 409),
     (TemporalOverlapError, 409),

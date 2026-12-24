@@ -7,6 +7,7 @@ from typing import Any, Mapping, Optional, Sequence
 import httpx
 
 from law_service.domain import (
+    AmbiguousLawNameError,
     ArticleStatus,
     ArticleVersion,
     ChangeFeedPage,
@@ -183,6 +184,8 @@ class HttpNationalLawAdapter(NationalLawPort):
         self._raise_for_auth(resp)
         if resp.status_code == 404:
             return None
+        if resp.status_code == 409:
+            raise AmbiguousLawNameError(str(resp.json().get("detail") or resp.text))
         if resp.status_code == 304 and cached is not None:
             return cached[1]
         resp.raise_for_status()
