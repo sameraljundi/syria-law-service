@@ -14,9 +14,19 @@ COPY backend/law_service/ ./law_service/
 COPY config/law_service_consumers.yaml ./config/law_service_consumers.yaml
 COPY migrations/006_national_law_lifecycle.sql ./migrations/006_national_law_lifecycle.sql
 
+COPY data/published/ ./data/published/
+COPY scripts/prepare_published_corpus.py ./scripts/prepare_published_corpus.py
+
 ENV PYTHONPATH=/app
 ENV LAW_SERVICE_PORT=8015
 ENV LAW_SERVICE_CONSUMERS_CONFIG=/app/config/law_service_consumers.yaml
+
+# Unpack the published laws (fails the build on a checksum mismatch) and prebuild the search vectors
+RUN python scripts/prepare_published_corpus.py \
+    --published-dir data/published --output-dir data \
+    && rm -rf data/published
+ENV LAW_SERVICE_SQLITE_PATH=/app/data/national_law_service.sqlite
+ENV LAW_SERVICE_VECTORS_PATH=/app/data/national_law_service.vectors.npz
 
 EXPOSE 8015
 
