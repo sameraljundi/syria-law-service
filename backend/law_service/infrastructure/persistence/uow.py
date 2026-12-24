@@ -117,7 +117,11 @@ class SqliteUnitOfWork(UnitOfWorkPort):
 
 
 class PostgresUnitOfWork(UnitOfWorkPort):
-    """ACID Unit of Work over PostgreSQL (`psycopg2` connection or pool factory)."""
+    """ACID Unit of Work over PostgreSQL (`psycopg2` connection or pool factory).
+
+    Writers run one at a time: the lock is taken before a law is read, so two simultaneous
+    changes to one law cannot overwrite each other. `read_only=True` takes no lock.
+    """
 
     def __init__(
         self,
@@ -125,12 +129,14 @@ class PostgresUnitOfWork(UnitOfWorkPort):
         *,
         connection_factory: Optional[Callable[[], Any]] = None,
         release_connection: Optional[Callable[[Any], None]] = None,
+        read_only: bool = False,
     ) -> None:
         if not postgres_url and connection_factory is None:
             raise ValueError("Provide either `postgres_url` or `connection_factory`")
         self._postgres_url = (postgres_url or "").strip()
         self._connection_factory = connection_factory
         self._release_connection = release_connection
+        self._read_only = read_only
         self._conn: Any = None
         self._committed = False
 
@@ -147,6 +153,12 @@ class PostgresUnitOfWork(UnitOfWorkPort):
         self.ledger = PostgresAuditLedger(self._conn)
         self.laws = PostgresLawRepository(self._conn, ledger=self.ledger)
         self.relations = PostgresRelationRepository(self._conn)
+        if not self._read_only:
+            try:
+                self.ledger.lock_for_write()
+            except BaseException as exc:
+                self.__exit__(type(exc), exc, exc.__traceback__)
+                raise
         return self
 
     def __exit__(
@@ -167,6 +179,8 @@ class PostgresUnitOfWork(UnitOfWorkPort):
                 self._conn = None
 
     def commit(self) -> None:
+        if self._read_only:
+            raise UnauthorizedActionError("Cannot commit mutations on a read-only UnitOfWork")
         if self._conn is not None:
             self._conn.commit()
         self._committed = True

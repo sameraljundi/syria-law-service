@@ -136,7 +136,8 @@ def parse_iso_date(val: Any) -> Optional[date]:
 
 def parse_iso_datetime(val: Any) -> datetime:
     if isinstance(val, datetime):
-        return val if val.tzinfo is not None else val.replace(tzinfo=timezone.utc)
+        # Postgres returns the session's time zone, but event hashes are computed on the UTC form
+        return val.astimezone(timezone.utc) if val.tzinfo else val.replace(tzinfo=timezone.utc)
     s = str(val).strip()
     if s.endswith("Z"):
         s = s[:-1] + "+00:00"

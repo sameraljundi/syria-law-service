@@ -26,11 +26,11 @@ from law_service.infrastructure.persistence.mappers import (
     rows_to_law,
 )
 
-# Advisory lock ID serializing WORM ledger sequence assignment across concurrent Postgres writers
-_LEDGER_ADVISORY_LOCK_KEY = 904218006
+# Advisory lock ID that lets one Postgres writer at a time read a law, change it and append to the ledger
+LEDGER_ADVISORY_LOCK_KEY = 904218006
 
 
-def _issuer_type_for_instrument(inst: InstrumentType) -> str:
+def issuer_type_for_instrument(inst: InstrumentType) -> str:
     if inst in (InstrumentType.LEGISLATIVE_DECREE, InstrumentType.PRESIDENTIAL_DECREE):
         return "decree"
     if inst in (InstrumentType.CABINET_RESOLUTION, InstrumentType.NATIONAL_REGULATION):
@@ -58,9 +58,13 @@ class PostgresAuditLedger(AuditLedgerPort):
 
         return self._conn.cursor(cursor_factory=psycopg2.extras.RealDictCursor)
 
+    def lock_for_write(self) -> None:
+        """Hold the writer lock until the transaction ends."""
+        with self._conn.cursor() as cur:
+            cur.execute("SELECT pg_advisory_xact_lock(%s)", (LEDGER_ADVISORY_LOCK_KEY,))
+
     def get_tip(self) -> tuple[int, str]:
         with self._dict_cursor() as cur:
-            cur.execute("SELECT pg_advisory_xact_lock(%s)", (_LEDGER_ADVISORY_LOCK_KEY,))
             cur.execute(
                 "SELECT seq, event_hash FROM law_lifecycle_events ORDER BY seq DESC LIMIT 1"
             )
@@ -70,6 +74,7 @@ class PostgresAuditLedger(AuditLedgerPort):
         return (int(row["seq"]), str(row["event_hash"]).strip())
 
     def append_event(self, event: LifecycleEvent) -> None:
+        self.lock_for_write()
         tip_seq, tip_hash = self.get_tip()
         if event.seq != tip_seq + 1:
             raise AuditChainTamperError(
@@ -205,17 +210,19 @@ class PostgresLawRepository(LawRepositoryPort):
             )
             susp_rows = cur.fetchall()
 
-            cur.execute(
-                "SELECT raw_alias FROM law_aliases WHERE law_id = %s",
-                (actual_id,),
-            )
-            alias_rows = [str(r["raw_alias"]) for r in cur.fetchall()]
+            aliases = law_row.get("aliases")
+            if aliases is None:  # saved before migration 007
+                cur.execute(
+                    "SELECT raw_alias FROM law_aliases WHERE law_id = %s",
+                    (actual_id,),
+                )
+                aliases = [str(r["raw_alias"]) for r in cur.fetchall()]
 
         return rows_to_law(
             dict(law_row),
             [dict(r) for r in art_rows],
             [dict(r) for r in susp_rows],
-            explicit_aliases=alias_rows,
+            explicit_aliases=aliases,
         )
 
     def resolve_alias(self, alias_or_number: str) -> Optional[str]:
@@ -279,13 +286,15 @@ class PostgresLawRepository(LawRepositoryPort):
                         status, issuer_type, scope, domain, instrument_type,
                         authority_rank, issuing_authority, entry_into_force_date,
                         end_of_application_date, implementing_entities, clearance_level,
-                        summary_ar, summary_en, keywords, superseded_by_law_id, aggregate_version
+                        summary_ar, summary_en, keywords, superseded_by_law_id, aggregate_version,
+                        aliases
                     ) VALUES (
                         %s, %s, %s, %s, %s, %s,
                         %s::law_status_enum, %s::issuer_type_enum, %s, %s, %s,
                         %s, %s, %s,
                         %s, %s, %s,
-                        %s, %s, %s::jsonb, %s, %s
+                        %s, %s, %s::jsonb, %s, %s,
+                        %s::jsonb
                     )
                     ON CONFLICT (id) DO UPDATE SET
                         canonical_id            = EXCLUDED.canonical_id,
@@ -309,6 +318,7 @@ class PostgresLawRepository(LawRepositoryPort):
                         keywords                = EXCLUDED.keywords,
                         superseded_by_law_id    = EXCLUDED.superseded_by_law_id,
                         aggregate_version       = EXCLUDED.aggregate_version,
+                        aliases                 = EXCLUDED.aliases,
                         updated_at              = now()
                     """,
                     (
@@ -319,7 +329,7 @@ class PostgresLawRepository(LawRepositoryPort):
                         law.title_en,
                         law.year,
                         law.status.value,
-                        _issuer_type_for_instrument(law.instrument_type),
+                        issuer_type_for_instrument(law.instrument_type),
                         list(law.domains),
                         law.domains[0] if law.domains else "general",
                         law.instrument_type.value,
@@ -334,6 +344,7 @@ class PostgresLawRepository(LawRepositoryPort):
                         json.dumps(list(law.keywords), ensure_ascii=False),
                         law.superseded_by_law_id,
                         law.version,
+                        json.dumps(list(law.aliases), ensure_ascii=False),
                     ),
                 )
 

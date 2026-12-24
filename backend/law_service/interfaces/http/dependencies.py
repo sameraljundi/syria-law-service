@@ -14,11 +14,13 @@ from law_service.application import (
     LawCommandService,
     LawQueryService,
 )
-from law_service.domain import ConsumerPrincipal, UnitOfWorkPort
+from law_service.domain import ConsumerPrincipal, Law, UnitOfWorkPort
 from law_service.infrastructure.persistence import (
+    PostgresMirror,
     PostgresUnitOfWork,
     SqliteUnitOfWork,
     init_sqlite_database,
+    mirror_path_for,
 )
 from law_service.infrastructure.published_corpus import load_published_vectors
 from law_service.infrastructure.retrieval import (
@@ -95,11 +97,74 @@ def build_sqlite_container(
 ) -> LawServiceContainer:
     """Create a self-contained SQLite + FTS5 + NumPy vector `LawServiceContainer`."""
     init_sqlite_database(db_path).close()
-    embedder = DeterministicHashEmbedder(dimension=128)
     read_factory = lambda: SqliteUnitOfWork(db_path, read_only=True)
-    write_factory = lambda: SqliteUnitOfWork(db_path)
+    embedder, vectors = _load_vectors(read_factory)
+    return _sqlite_backed_container(
+        read_factory=read_factory,
+        write_factory=lambda: SqliteUnitOfWork(db_path),
+        embedder=embedder,
+        vectors=vectors,
+        on_law_mutated=lambda law: vectors.index_law(law, embedder),
+        auth_registry=auth_registry,
+        backend_kind="sqlite",
+    )
 
-    # Use the prebuilt vector index when it matches `db_path`; otherwise build it from the stored laws
+
+def build_mirrored_container(
+    postgres_url: str,
+    baseline_path: str | Path,
+    *,
+    migrations_dir: str | Path,
+    auth_registry: Optional[ConsumerAuthRegistry] = None,
+) -> LawServiceContainer:
+    """Write to Postgres and read from a local copy of it (see `PostgresMirror`).
+
+    An empty Postgres database is first loaded with the baseline laws.
+    """
+    import psycopg2
+
+    def connect():
+        return psycopg2.connect(postgres_url, connect_timeout=30)
+
+    baseline = Path(baseline_path)
+    if not baseline.is_file():
+        raise FileNotFoundError(f"Baseline law database not found: {baseline}")
+    mirror = PostgresMirror(
+        connect,
+        baseline_path=baseline,
+        mirror_path=mirror_path_for(baseline),
+        migrations_dir=Path(migrations_dir),
+    )
+    changed = mirror.start()
+
+    # The prebuilt vectors describe the baseline, so only laws changed since then are embedded again
+    embedder, vectors = _load_vectors(lambda: SqliteUnitOfWork(baseline, read_only=True))
+    with mirror.read_uow() as uow:
+        for law_id in sorted(changed):
+            law = uow.laws.get_by_id(law_id)
+            if law is not None:
+                vectors.index_law(law, embedder)
+
+    def on_law_mutated(law: Law) -> None:
+        mirror.refresh_after_write()
+        vectors.index_law(law, embedder)
+
+    return _sqlite_backed_container(
+        read_factory=mirror.read_uow,
+        write_factory=lambda: PostgresUnitOfWork(connection_factory=connect),
+        embedder=embedder,
+        vectors=vectors,
+        on_law_mutated=on_law_mutated,
+        auth_registry=auth_registry,
+        backend_kind="postgres-mirrored",
+    )
+
+
+def _load_vectors(
+    read_factory: Callable[[], UnitOfWorkPort],
+) -> tuple[DeterministicHashEmbedder, NumpyVectorSearchAdapter]:
+    embedder = DeterministicHashEmbedder(dimension=128)
+    # Use the prebuilt vector index when it matches the laws; otherwise build it from the stored laws
     with read_factory() as uow:
         vectors = load_published_vectors(
             os.getenv("LAW_SERVICE_VECTORS_PATH"), ledger_tip=uow.ledger.get_tip()
@@ -108,7 +173,19 @@ def build_sqlite_container(
             vectors = NumpyVectorSearchAdapter(dimension=embedder.dimension)
             for existing_law in uow.laws.list_laws(include_drafts=False, limit=10_000):
                 vectors.index_law(existing_law, embedder)
+    return embedder, vectors
 
+
+def _sqlite_backed_container(
+    *,
+    read_factory: Callable[[], UnitOfWorkPort],
+    write_factory: Callable[[], UnitOfWorkPort],
+    embedder: DeterministicHashEmbedder,
+    vectors: NumpyVectorSearchAdapter,
+    on_law_mutated: Callable[[Law], None],
+    auth_registry: Optional[ConsumerAuthRegistry],
+    backend_kind: str,
+) -> LawServiceContainer:
     lexical = SqliteFtsSearchAdapter(read_factory)
     query_service = LawQueryService(
         read_factory,
@@ -116,10 +193,7 @@ def build_sqlite_container(
         vector_search=vectors,
         embedder=embedder,
     )
-    command_service = LawCommandService(
-        write_factory,
-        on_law_mutated=lambda law: vectors.index_law(law, embedder),
-    )
+    command_service = LawCommandService(write_factory, on_law_mutated=on_law_mutated)
     dashboard_service = DashboardQueryService(read_factory, cache_laws=True)
     registry = auth_registry or ConsumerAuthRegistry.from_yaml()
     return LawServiceContainer(
@@ -129,7 +203,7 @@ def build_sqlite_container(
         command_service=command_service,
         auth_registry=registry,
         dashboard_service=dashboard_service,
-        backend_kind="sqlite",
+        backend_kind=backend_kind,
     )
 
 
@@ -147,6 +221,7 @@ def build_postgres_container(
         return psycopg2.connect(postgres_url)
 
     uow_factory = lambda: PostgresUnitOfWork(postgres_url)
+    read_uow_factory = lambda: PostgresUnitOfWork(postgres_url, read_only=True)
     lexical = PostgresFtsSearchAdapter(_conn_factory)
     vector_search = QdrantVectorSearchAdapter(qdrant_url) if qdrant_url else None
     embedder = None
@@ -156,17 +231,17 @@ def build_postgres_container(
         embedder = HttpEmbedderAdapter(embed_base_url)
 
     query_service = LawQueryService(
-        uow_factory,
+        read_uow_factory,
         lexical_search=lexical,
         vector_search=vector_search,
         embedder=embedder,
     )
     command_service = LawCommandService(uow_factory)
-    dashboard_service = DashboardQueryService(uow_factory)
+    dashboard_service = DashboardQueryService(read_uow_factory)
     registry = auth_registry or ConsumerAuthRegistry.from_yaml()
     return LawServiceContainer(
         uow_factory=uow_factory,
-        read_uow_factory=uow_factory,
+        read_uow_factory=read_uow_factory,
         query_service=query_service,
         command_service=command_service,
         auth_registry=registry,

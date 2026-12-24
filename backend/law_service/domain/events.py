@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import uuid
 from dataclasses import dataclass, field
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from enum import Enum
 from typing import Any, Mapping, Optional, Sequence
 
@@ -29,6 +29,12 @@ class LifecycleEventType(str, Enum):
     LAW_REPLACED = "law_replaced"
     ARTICLE_VERSION_ADDED = "article_version_added"
     ARTICLE_STATUS_CHANGED = "article_status_changed"
+
+
+def _as_utc(moment: datetime) -> datetime:
+    if moment.tzinfo is None:
+        return moment.replace(tzinfo=timezone.utc)
+    return moment.astimezone(timezone.utc)
 
 
 @dataclass(frozen=True)
@@ -57,7 +63,8 @@ class PendingLifecycleEvent:
             event_id=self.event_id,
             law_id=self.law_id,
             event_type=self.event_type,
-            occurred_at=self.occurred_at,
+            # Stored in UTC, so the hash survives a database that changes the offset
+            occurred_at=_as_utc(self.occurred_at),
             effective_date=self.effective_date,
             actor_id=self.actor_id,
             from_status=self.from_status,
