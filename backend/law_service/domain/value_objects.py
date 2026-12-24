@@ -319,6 +319,14 @@ class CitationRef:
 
 
 @dataclass(frozen=True)
+class RepealNotice:
+    """A law is recorded as in force, but unconfirmed evidence says it may have been repealed."""
+
+    possible_repealing_law_ids: tuple[str, ...] = ()
+    source_says_not_in_force: bool = False
+
+
+@dataclass(frozen=True)
 class ImpactCheckResult:
     """Result of evaluating a downstream citation / Entity Admin Decree anchor against Module A."""
 
@@ -332,3 +340,4 @@ class ImpactCheckResult:
     affecting_law_id: Optional[str] = None
     effective_change_date: Optional[date] = None
     detail: str = ""
+    repeal_notice: Optional[RepealNotice] = None

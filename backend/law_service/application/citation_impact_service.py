@@ -4,6 +4,7 @@ from __future__ import annotations
 from datetime import date
 from typing import Callable, Optional, Sequence
 
+from law_service.application.repeal_notice import RepealNoticeBuilder
 from law_service.domain import (
     DEFAULT_PUBLIC_PRINCIPAL,
     CitationRef,
@@ -65,6 +66,7 @@ class CitationImpactService:
         law_cache: dict[str, Optional[Law]] = {}
 
         with self._uow_factory() as uow:
+            notices = RepealNoticeBuilder(uow, caller)
             for ref in refs:
                 if ref.law_id not in law_cache:
                     law_cache[ref.law_id] = self._resolve_visible_law(
@@ -82,6 +84,10 @@ class CitationImpactService:
                         )
                     )
                 else:
-                    results.append(law.evaluate_citation_impact(ref, effective_as_of))
+                    results.append(
+                        notices.flag_impact(
+                            law.evaluate_citation_impact(ref, effective_as_of), law, effective_as_of
+                        )
+                    )
 
         return results

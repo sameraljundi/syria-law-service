@@ -45,3 +45,14 @@ When Parliament passes a Law or the President signs a Decree (`مرسوم`) amen
 2. Entity Modules poll `GET /v1/releases/changes?since_seq=N&entity_id=<ministry>` (or import a new signed offline snapshot).
 3. `NormPrecedenceComposer` batch-verifies every active Entity Admin Decree's `legal_basis` anchors via `POST /v1/laws/check-impacts` (`check_citation_impacts`).
 4. Any Admin Decree anchored to an amended, suspended, or repealed superior norm is flagged `NEEDS_LEGAL_REVIEW` with the exact `affecting_law_id` and `effective_change_date` so the AI never cites a stale ministerial order over active State Law.
+
+---
+
+## Unconfirmed Repeals (`repeal_notice`)
+
+The corpus import records evidence of repeals but never changes a law's status, because only the Central Legal Authority can confirm a repeal. While a law is recorded as in force on the requested date, `repeal_notice` is set when either of these holds:
+
+- another law in the record is linked as repealing or superseding it, the link is still marked unconfirmed, and it had taken effect by that date (`possible_repealing_law_ids`)
+- the page the law was taken from says it is not in force (`source_says_not_in_force`)
+
+The field appears on law, search, catalog and citation results. A citation that would otherwise be `aligned` keeps that status but returns `needs_legal_review: true`. If the caller may not read a repealing law, the notice still appears without that law's ID. The single-article response (`/v1/laws/{id}/articles/{n}`) does not carry the notice.
