@@ -67,7 +67,12 @@ class LawCommandService:
 
         cid = CanonicalLawId(command.law_id).value
         art_status = _INITIAL_ARTICLE_STATUS_MAP[command.initial_status]
-        eff_range = EffectiveRange(effective_from=command.effective_from, effective_to=None)
+        if command.effective_to is not None and command.effective_to <= command.effective_from:
+            raise InvalidValueObjectError("effective_to must be after effective_from")
+        eff_range = EffectiveRange(
+            effective_from=command.effective_from,
+            effective_to=command.effective_to,
+        )
 
         initial_articles = tuple(
             ArticleVersion(
@@ -81,6 +86,7 @@ class LawCommandService:
                 status=art_status,
                 effective_range=eff_range,
                 enacted_by_law_id=cid,
+                amendment_note=item.amendment_note,
             )
             for item in command.articles
         )
@@ -94,6 +100,7 @@ class LawCommandService:
             instrument_type=command.instrument_type,
             issuing_authority=command.issuing_authority,
             effective_from=command.effective_from,
+            effective_to=command.effective_to,
             initial_status=command.initial_status,
             articles=initial_articles,
             domains=command.domains,

@@ -1,94 +1,314 @@
-# National Law Service (`national-law-service`)
+# Syria Law Service (`syria-law-service`)
 
-Independent, LLM-free, stateful legislative authority service (**Module A**) designed to plug into any **Government**, **Semi-Government**, or **Private** AI system as a trusted, read-only source of national legal truth.
+Independent, LLM-free, stateful legislative authority service (**Module A**). It plugs into Government, Semi-Government, or Private AI systems as a trusted source of national legal truth.
 
-**Architecture & Integration Guide:** [`docs/national_law_service_architecture.md`](docs/national_law_service_architecture.md)
+**Package / Module A code:** `national-law-service` (Python package under `backend/law_service/`)  
+**Arabic README:** [`README_ar.md`](README_ar.md)  
+**Architecture:** [`docs/national_law_service_architecture.md`](docs/national_law_service_architecture.md)
 
----
+Live demo (Render service `syria-law-service`): [https://syrian-legal-ai.onrender.com/](https://syrian-legal-ai.onrender.com/)  
+- English dashboard: `/dashboard/`  
+- Arabic dashboard: `/dashboard/ar/`  
+- OpenAPI: `/docs`
 
-## Core Capabilities
-
-* **Durable Law & Article Lifecycle State Machine:** `DRAFT` → `SCHEDULED` → `ACTIVE` → `MODIFIED` / `SUSPENDED` → `CANCELLED` / `REPLACED`, with DB-enforced non-overlapping half-open intervals `[effective_from, effective_to)` and norm-hierarchy repeal guards (`Constitution 100 > Parliamentary Law / Legislative Decree 90 > Presidential Decree 80 > Cabinet Resolution 70 > National Regulation 60`).
-* **Point-in-Time (`as_of`) Truth:** Reconstructs consolidated laws and exact article versions in force on any historical or current date.
-* **Single-Owner Authority & Tiered RBAC:** Only `central_authority` may enact, amend, or transition laws; `gov_ministry`, `semi_gov`, and `private` consumers are strictly read-only with clearance and domain isolation.
-* **WORM Hash-Chained Audit Ledger:** Every lifecycle transition is appended to a SHA-256 hash-chained, tamper-evident event log (`UPDATE`/`DELETE` blocked at DB trigger level).
-* **Four Plug-In Surfaces Behind One Contract (`NationalLawPort`):**
-  1. **REST API (`/v1/laws/*`, `/v1/releases/*`, `/v1/admin/*`)** with OpenAPI 3.1, `ETag` `304`, rate limiting, and `X-Correlation-ID`.
-  2. **MCP AI Tool Server** exposing 6 read-only tools (`search_laws`, `get_law_as_of`, `get_article_as_of`, `get_law_history`, `verify_citation`, `check_citation_impacts`).
-  3. **Python Consumer SDK** (`HttpNationalLawAdapter` + `NormPrecedenceComposer` for layering Module B Entity Admin Decrees below Module A with automatic `NEEDS_LEGAL_REVIEW` cascade alerts).
-  4. **Signed Air-Gapped Snapshot Sync** (`laws.sqlite` + `embeddings.npz` + SHA-256 `release_manifest.json` + detached `Ed25519` signature) via `SnapshotNationalLawAdapter`.
+> Render still serves the public hostname `syrian-legal-ai.onrender.com` until the service subdomain is changed in the Render Dashboard.
 
 ---
 
-## Repository Structure
+## What it does
 
-```text
-backend/
-├── Dockerfile.law-service            # Standalone container image (:8015)
-├── law_service/                      # Modular DDD / Hexagonal package (Module A)
-│   ├── domain/                       # Pure stdlib core (FSM, DAG, WORM events, policies, ports)
-│   ├── application/                  # CQRS-lite LawCommandService, LawQueryService, CitationImpactService
-│   ├── infrastructure/               # Postgres + SQLite persistence & temporal hybrid retrieval
-│   ├── distribution/                 # Ed25519 signed air-gapped snapshot builder, verifier & adapter
-│   ├── interfaces/                   # FastAPI REST API + 6 read-only MCP tools
-│   ├── sdk/                          # HttpNationalLawAdapter, NormPrecedenceComposer, client factory
-│   └── requirements.txt
-└── orchestrator/
-    └── law_service_acl.py            # Reference read-only Anti-Corruption Layer for AI runtimes
-config/
-└── law_service_consumers.yaml        # Tiered consumer RBAC & rate-limit config
-docs/
-└── national_law_service_architecture.md
-migrations/                           # Postgres DDL (001, 003, 005, 006) + migration runners
-scripts/
-├── build_law_snapshot.py             # Build & Ed25519-sign air-gapped snapshot bundles
-└── verify_law_snapshot.py            # Fail-closed offline snapshot verifier
-tests/
-└── law_service/                      # Unit, persistence, API, auth, MCP, snapshot & E2E parity tests
-docker-compose.law.yml                # Standalone Postgres + Qdrant + national-law-service stack
-```
+- **Law lifecycle FSM:** `DRAFT` → `SCHEDULED` → `ACTIVE` → `MODIFIED` / `SUSPENDED` → `CANCELLED` / `REPLACED`
+- **Point-in-time (`as_of`) truth** for consolidated laws and article versions
+- **Tiered RBAC:** only `central_authority` may write; other tiers are read-only
+- **WORM hash-chained audit ledger** (tamper-evident)
+- **Surfaces:** REST (`/v1/*`), MCP tools, Python SDK, signed air-gapped snapshots
+- **Operator dashboard** (EN + AR / RTL)
 
 ---
 
-## Quick Start
+## Prerequisites
 
-### 1. Run the Test Suite (Zero Setup)
+- Python **3.12+**
+- [`uv`](https://github.com/astral-sh/uv) (recommended) or `pip`
+- System `pdftotext` from Poppler (`brew install poppler`) for raw PDF ingest
+- Python `pypdf` so ingest can repair PDF letter order
+- Optional: Docker / Docker Compose (Postgres + Qdrant stack)
+- Optional: raw corpus under `data/raw/` (gitignored; place locally)
+
+---
+
+## Installation
+
+Clone and install service dependencies:
+
 ```bash
+git clone https://github.com/sameraljundi/syria-law-service.git
+cd syria-law-service
+
+# option A — uv (no venv required for one-off commands)
 uv run --no-project --python 3.12 \
-  --with pytest --with fastapi --with httpx --with pyyaml \
-  --with numpy --with pydantic --with cryptography \
-  pytest tests/ -v
+  --with-requirements backend/law_service/requirements.txt \
+  python -c "import fastapi; print(fastapi.__version__)"
+
+# option B — pip into a venv
+python3.12 -m venv .venv
+source .venv/bin/activate
+pip install -r backend/law_service/requirements.txt
+export PYTHONPATH=backend
 ```
 
-### 2. Run Locally (SQLite Mode)
-```bash
-export LAW_SERVICE_CENTRAL_API_KEY="central-secret-key"
-export LAW_SERVICE_GOV_ECONOMY_API_KEY="gov-economy-key"
-export LAW_SERVICE_SQLITE_PATH="data/national_law_service.sqlite"
+Copy env templates as needed:
 
-PYTHONPATH=backend uv run --no-project --python 3.12 \
-  --with fastapi --with uvicorn --with pyyaml --with numpy --with pydantic --with cryptography \
-  uvicorn law_service.interfaces.http.app:create_app --factory --port 8015
+```bash
+cp .env.example .env          # orchestrator / full stack (optional)
+# set at least:
+#   LAW_SERVICE_CENTRAL_API_KEY=...
+#   LAW_SERVICE_GOV_ECONOMY_API_KEY=...
 ```
-* Health: `http://localhost:8015/health`
-* OpenAPI Docs: `http://localhost:8015/docs`
 
-### 3. Run Full Docker Stack (Postgres + Qdrant + Service)
+Consumer RBAC lives in [`config/law_service_consumers.yaml`](config/law_service_consumers.yaml).
+
+---
+
+## Running
+
+### Quick dashboard (SQLite + demo keys)
+
 ```bash
+./scripts/run_law_dashboard.sh
+```
+
+- Dashboard: http://127.0.0.1:8015/dashboard/  
+- Arabic: http://127.0.0.1:8015/dashboard/ar/  
+- Docs: http://127.0.0.1:8015/docs  
+- Default demo central key: `demo-central-key`
+
+The dashboard defaults to `data/demo_law_service.sqlite`. If that file is missing, the script seeds a small demo corpus. The canonical real corpus is `data/national_law_service.sqlite`.
+
+### Manual SQLite server
+
+```bash
+export LAW_SERVICE_STORAGE=sqlite
+export LAW_SERVICE_SQLITE_PATH=data/national_law_service.sqlite
+export LAW_SERVICE_CENTRAL_API_KEY=central-secret-key
+export LAW_SERVICE_GOV_ECONOMY_API_KEY=gov-economy-key
+export PYTHONPATH=backend
+
+uv run --no-project --python 3.12 \
+  --with fastapi --with "uvicorn[standard]" --with pyyaml --with numpy \
+  --with pydantic --with cryptography --with httpx \
+  uvicorn law_service.interfaces.http.app:create_app \
+  --factory --host 0.0.0.0 --port 8015
+```
+
+### Full Docker stack (Postgres + Qdrant + service)
+
+```bash
+export LAW_SERVICE_CENTRAL_API_KEY=central-secret-key
+export LAW_SERVICE_GOV_ECONOMY_API_KEY=gov-economy-key
 docker compose -f docker-compose.law.yml up --build -d
 ```
 
-### 4. Build & Verify a Signed Air-Gapped Snapshot
+Service: http://localhost:8015
+
+### Useful endpoints
+
+| Path | Purpose |
+|------|---------|
+| `GET /health` | Liveness |
+| `GET /docs` | OpenAPI UI |
+| `GET /dashboard/` | English operator UI |
+| `GET /dashboard/ar/` | Arabic RTL operator UI |
+| `GET /v1/laws` | Catalog (read) |
+| `POST /v1/admin/laws` | Enact law (central key) |
+
+Authenticate writes with header `X-API-Key: <LAW_SERVICE_CENTRAL_API_KEY>`.
+
+---
+
+## Ingestion
+
+Raw PDFs/TXT are **not** in git (`data/raw/*` and `data/*.sqlite` are gitignored). Place corpora locally, then ingest.
+
+### 1. Demo seed (small)
+
+```bash
+uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
+  python scripts/seed_demo_laws.py --db data/demo_law_service.sqlite
+```
+
+### 2. Rebuild the real corpus from raw Syrian laws + Marsoums → SQLite
+
+Expects:
+
+- `data/raw/syrian_law_1920-2024_ar/`
+- `data/raw/syrian_memory_marsoum/`
+- system `pdftotext`
+- Python `pypdf`
+
+```bash
+uv run --no-project --python 3.12 --with-requirements backend/law_service/requirements.txt \
+  python scripts/batch_ingest_raw.py \
+    --sqlite-db data/national_law_service.sqlite
+```
+
+The rebuild writes a temp DB, verifies Decree 107 and related checks, then replaces `data/national_law_service.sqlite`. The previous DB is kept as a timestamped local gitignored `.bak`. Demo ids are not written into the canonical file. Optional `--limit N`, `--postgres-url …`, `--report …`, `--no-replace`.
+
+Read `content_review` in the report before you accept a new version. It lists laws with missing article numbers and laws that hold fewer articles or words than before.
+
+End dates are exclusive: `effective_to` is the first day a law no longer applies. The rules for dates and links are in [section 5 of the architecture document](docs/national_law_service_architecture.md#5-reading-dates-and-links-from-the-national-corpus).
+
+### 2b. Reviewed Jard updates (optional follow-on)
+
+Jard is a secondary archive, not the answer path. Collect new presidential and legislative decrees into a review queue, then enact only after central review:
+
+```bash
+# optional: export JARD_API_KEY=jard_live_...
+uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
+  python scripts/fetch_jard_updates.py \
+    --sqlite-db data/national_law_service.sqlite
+
+uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
+  python scripts/fetch_jard_updates.py \
+    --sqlite-db data/national_law_service.sqlite \
+    --approve data/pending_review/jard/presidential-decree-248-2026.json
+```
+
+### 3. Push local SQLite → live HTTP API (e.g. Render)
+
+Because git does not ship the DB, cloud instances start empty. Seed via admin API:
+
+```bash
+export LAW_SERVICE_CENTRAL_API_KEY=nls_central_...   # must match the remote service
+
+uv run --no-project --python 3.12 --with httpx \
+  python scripts/push_sqlite_laws_to_http.py \
+    --base-url https://syrian-legal-ai.onrender.com \  # Render public URL for syria-law-service
+    --sqlite-db data/national_law_service.sqlite \
+    --batch-style-only \
+    --sleep-ms 200
+```
+
+Progress JSON is printed every N laws. Re-runs skip laws that already exist (`409`).
+
+### 4. Signed air-gapped snapshot (optional)
+
 ```bash
 uv run --no-project --python 3.12 --with cryptography --with numpy \
   python scripts/build_law_snapshot.py \
-  --sqlite-db data/national_law_service.sqlite \
-  --output-dir dist/snapshot-2026-12 \
-  --release-id rel-2026-12-10 \
-  --generate-keypair-dir dist/keys
+    --sqlite-db data/national_law_service.sqlite \
+    --output-dir dist/snapshot-2026-12 \
+    --release-id rel-2026-12-10 \
+    --generate-keypair-dir dist/keys
 
 uv run --no-project --python 3.12 --with cryptography --with numpy \
   python scripts/verify_law_snapshot.py \
-  --snapshot-dir dist/snapshot-2026-12 \
-  --public-key dist/keys/authority_public.pem
+    --snapshot-dir dist/snapshot-2026-12 \
+    --public-key dist/keys/authority_public.pem
 ```
+
+---
+
+## Testing
+
+```bash
+uv run --no-project --python 3.12 \
+  --with pytest --with fastapi --with "httpx<0.28" --with pyyaml \
+  --with numpy --with pydantic --with cryptography \
+  pytest tests/law_service/ -q
+```
+
+Dashboard / static mount (includes Arabic entry):
+
+```bash
+uv run --no-project --python 3.12 \
+  --with pytest --with fastapi --with "httpx<0.28" --with pyyaml \
+  --with numpy --with pydantic \
+  pytest tests/law_service/test_dashboard_api_and_static.py -q
+```
+
+`PYTHONPATH=backend` is set via [`pyproject.toml`](pyproject.toml) `[tool.pytest.ini_options]`.
+
+---
+
+## Deployment
+
+### Container image
+
+```bash
+docker build -f backend/Dockerfile.law-service -t syria-law-service:latest .
+docker run --rm -p 8015:8015 \
+  -e LAW_SERVICE_CENTRAL_API_KEY=... \
+  -e LAW_SERVICE_GOV_ECONOMY_API_KEY=... \
+  -e LAW_SERVICE_STORAGE=sqlite \
+  syria-law-service:latest
+```
+
+Image packages `law_service/`, consumer YAML, and migration SQL. Bind HTTP to `0.0.0.0` (Compose/Dockerfile already do). On PaaS platforms, prefer `$PORT` (see Render note below).
+
+### Render (current production shape)
+
+Repo: `https://github.com/sameraljundi/syria-law-service`  
+Service name: `syria-law-service` (Docker from `backend/Dockerfile.law-service`)  
+Public URL: https://syrian-legal-ai.onrender.com/ (Render subdomain; rename in Dashboard if you want `syria-law-service.onrender.com`)
+
+**Required env vars (Dashboard → Environment):**
+
+| Variable | Role |
+|----------|------|
+| `LAW_SERVICE_CENTRAL_API_KEY` | Write plane (`POST /v1/admin/laws`) |
+| `LAW_SERVICE_GOV_ECONOMY_API_KEY` | Gov read consumer |
+| `LAW_SERVICE_STORAGE` | `sqlite` (default local/file) or use `POSTGRES_URL` |
+| `LAW_SERVICE_DEMO_MODE` | `1` to expose demo identity picker |
+| `LAW_SERVICE_DASHBOARD` | `0` to disable dashboard |
+
+Optional: `LAW_SERVICE_GOV_FINANCE_API_KEY`, `LAW_SERVICE_SEMI_GOV_API_KEY`, `LAW_SERVICE_PRIVATE_API_KEY`, `POSTGRES_URL`, `QDRANT_URL`.
+
+**Important (free / ephemeral disk):**
+
+- `data/*.sqlite` is **gitignored** — deploys never include your corpus.
+- Render free filesystem is **ephemeral** — redeploy or spin-down wipes SQLite.
+- After every fresh boot, re-seed with `scripts/push_sqlite_laws_to_http.py` (or attach a **persistent disk** / managed **Postgres** and point `POSTGRES_URL` at it).
+
+**Deploy flow:**
+
+1. Push to `main` (auto-deploy is enabled on the live service).
+2. Wait for deploy live / `GET /health` → `{"status":"ok"}`.
+3. Run remote ingest push with the same central API key as the service env.
+4. Open `/dashboard/` or `/dashboard/ar/`.
+
+### Compose production-like
+
+```bash
+docker compose -f docker-compose.law.yml up --build -d
+# then push laws at the compose URL with the central key
+```
+
+---
+
+## Repository map
+
+```text
+backend/
+├── Dockerfile.law-service
+└── law_service/                 # DDD / hexagonal Module A
+config/law_service_consumers.yaml
+docs/national_law_service_architecture.md
+migrations/
+scripts/
+├── run_law_dashboard.sh
+├── seed_demo_laws.py
+├── batch_ingest_raw.py
+├── fetch_jard_updates.py
+├── push_sqlite_laws_to_http.py
+├── build_law_snapshot.py
+└── verify_law_snapshot.py
+tests/law_service/
+docker-compose.law.yml
+```
+
+---
+
+## License / contact
+
+Internal national-law Module A service. See repository owner for deployment credentials and corpus access.

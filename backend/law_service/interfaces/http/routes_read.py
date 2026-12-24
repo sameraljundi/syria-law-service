@@ -60,7 +60,7 @@ def _respond_with_etag(
 
 @read_router.get("/health")
 def health() -> dict[str, str]:
-    return {"status": "ok", "service": "national-law-service"}
+    return {"status": "ok", "service": "syria-law-service"}
 
 
 @read_router.get("/ready")

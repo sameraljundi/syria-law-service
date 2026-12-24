@@ -550,7 +550,7 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Seed demo national laws into SQLite.")
     parser.add_argument(
         "--db",
-        default="data/national_law_service.sqlite",
+        default="data/demo_law_service.sqlite",
         help="Path to SQLite database file",
     )
     parser.add_argument(

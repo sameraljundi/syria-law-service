@@ -24,6 +24,7 @@ class EnactLawCommand:
     instrument_type: InstrumentType
     issuing_authority: str
     effective_from: date
+    effective_to: Optional[date] = None
     initial_status: LawStatus = LawStatus.ACTIVE
     title_en: Optional[str] = None
     articles: tuple[DraftArticleInput, ...] = ()

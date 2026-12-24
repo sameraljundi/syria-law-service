@@ -45,3 +45,40 @@ When Parliament passes a Law or the President signs a Decree (`مرسوم`) amen
 2. Entity Modules poll `GET /v1/releases/changes?since_seq=N&entity_id=<ministry>` (or import a new signed offline snapshot).
 3. `NormPrecedenceComposer` batch-verifies every active Entity Admin Decree's `legal_basis` anchors via `POST /v1/laws/check-impacts` (`check_citation_impacts`).
 4. Any Admin Decree anchored to an amended, suspended, or repealed superior norm is flagged `NEEDS_LEGAL_REVIEW` with the exact `affecting_law_id` and `effective_change_date` so the AI never cites a stale ministerial order over active State Law.
+
+---
+
+## 5. Reading Dates and Links from the National Corpus
+
+These rules hold for every law. A consumer, such as the pilot, must not guess a different one.
+
+### Start and end dates
+
+| Field | Meaning |
+| :--- | :--- |
+| `effective_from` | The **first day** the law applies. |
+| `effective_to` | The **first day the law no longer applies**. It is not the last day of the law. `null` means no end is known. |
+
+A law applies on day `d` when `effective_from <= d < effective_to`.
+
+Example: Legislative Decree 41/1980 says "until 31 December 1981", so `effective_to` is `1982-01-01`. To show the last day to a reader, subtract one day.
+
+When a later law extends a law, `effective_to` of the extended law moves to the new end, and `extended_by:<law id>` is added to its keywords. The record holds one start and one end, so it cannot show a gap between the old end and the day the extension was issued.
+
+### Where the start date comes from
+
+The keyword `start_date:in_force` means the law's own text states the start date. Without it, `effective_from` is the issue or publication date, and a consumer must warn the reader that the real start may be later.
+
+### Links between laws
+
+Links made by the import carry a note with the word `unconfirmed`. They come from the wording of the law and no person has confirmed them. They never change the status of a law.
+
+| Type | Meaning |
+| :--- | :--- |
+| `repeals` | The text repeals the **whole** target law. |
+| `amends` | The text changes, adds, or repeals **part** of the target law, or extends it. `target_articles` lists the articles that the text names. |
+| `refers_to` | The text only cites the target law. It is no reason for a warning. |
+
+### Check before a new import is accepted
+
+`scripts/batch_ingest_raw.py` writes `content_review` in its report. It lists the laws whose highest article number is much larger than their article count, and the laws that hold fewer articles or words than in the previous database. A person reads this list before the new version is accepted.

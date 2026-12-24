@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 export LAW_SERVICE_STORAGE="sqlite"
-export LAW_SERVICE_SQLITE_PATH="${LAW_SERVICE_SQLITE_PATH:-data/national_law_service.sqlite}"
+export LAW_SERVICE_SQLITE_PATH="${LAW_SERVICE_SQLITE_PATH:-data/demo_law_service.sqlite}"
 export LAW_SERVICE_DEMO_MODE="${LAW_SERVICE_DEMO_MODE:-1}"
 export LAW_SERVICE_CENTRAL_API_KEY="${LAW_SERVICE_CENTRAL_API_KEY:-demo-central-key}"
 export LAW_SERVICE_GOV_ECONOMY_API_KEY="${LAW_SERVICE_GOV_ECONOMY_API_KEY:-demo-gov-economy-key}"
