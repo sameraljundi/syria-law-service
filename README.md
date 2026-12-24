@@ -85,8 +85,13 @@ The build checks the SHA-256 and prebuilds the search vectors. To publish a new 
 xz -9e -T0 -c data/national_law_service.sqlite > data/published/national_law_service.sqlite.xz
 (cd data && shasum -a 256 national_law_service.sqlite > published/national_law_service.sqlite.sha256)
 ```
-Commit both files. A push to `main` redeploys the site. In this SQLite setup, changes made through
-the admin API of a running container are lost when it restarts.
+Commit both files. A push to `main` redeploys the site.
+
+**Keeping admin changes.** Without `POSTGRES_URL`, changes made through the admin API are lost when the container restarts. With `POSTGRES_URL` pointing to an empty database, the image runs in `postgres-mirrored` mode:
+- The first start loads the published laws into Postgres. A database that holds another application's tables is refused.
+- Every change is committed to Postgres, and all reads come from a local SQLite copy.
+- From then on Postgres is the record. A new version in `data/published/` does **not** replace it, so new laws go in through the admin API.
+- If Postgres cannot be reached at startup, the service does not start, because it could otherwise serve laws without their latest changes.
 
 ### 5. Build & Verify a Signed Air-Gapped Snapshot
 ```bash

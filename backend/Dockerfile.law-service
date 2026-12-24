@@ -12,7 +12,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY backend/law_service/ ./law_service/
 COPY config/law_service_consumers.yaml ./config/law_service_consumers.yaml
-COPY migrations/006_national_law_lifecycle.sql ./migrations/006_national_law_lifecycle.sql
+COPY migrations/ ./migrations/
 
 COPY data/published/ ./data/published/
 COPY scripts/prepare_published_corpus.py ./scripts/prepare_published_corpus.py
@@ -27,6 +27,9 @@ RUN python scripts/prepare_published_corpus.py \
     && rm -rf data/published
 ENV LAW_SERVICE_SQLITE_PATH=/app/data/national_law_service.sqlite
 ENV LAW_SERVICE_VECTORS_PATH=/app/data/national_law_service.vectors.npz
+# With POSTGRES_URL set, changes are kept in Postgres and reads use a local copy. Without it, SQLite only.
+ENV LAW_SERVICE_STORAGE=postgres-mirrored
+ENV LAW_SERVICE_MIGRATIONS_DIR=/app/migrations
 
 EXPOSE 8015
 

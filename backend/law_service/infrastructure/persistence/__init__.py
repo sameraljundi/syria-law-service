@@ -11,6 +11,10 @@ from law_service.infrastructure.persistence.mappers import (
     row_to_relation,
     rows_to_law,
 )
+from law_service.infrastructure.persistence.postgres_mirror import (
+    PostgresMirror,
+    mirror_path_for,
+)
 from law_service.infrastructure.persistence.postgres_repo import (
     PostgresAuditLedger,
     PostgresLawRepository,
@@ -31,6 +35,7 @@ from law_service.infrastructure.persistence.uow import (
 __all__ = [
     "PostgresAuditLedger",
     "PostgresLawRepository",
+    "PostgresMirror",
     "PostgresRelationRepository",
     "PostgresUnitOfWork",
     "SqliteAuditLedger",
@@ -42,6 +47,7 @@ __all__ = [
     "init_sqlite_database",
     "map_instrument_type",
     "map_law_status",
+    "mirror_path_for",
     "normalize_alias_key",
     "row_to_article_version",
     "row_to_lifecycle_event",
