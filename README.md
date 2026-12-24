@@ -78,7 +78,17 @@ PYTHONPATH=backend uv run --no-project --python 3.12 \
 docker compose -f docker-compose.law.yml up --build -d
 ```
 
-### 4. Build & Verify a Signed Air-Gapped Snapshot
+### 4. Update the Laws on the Live Site
+The container image carries the laws in `data/published/`: a compressed copy of the database and its SHA-256.
+The build checks the SHA-256 and prebuilds the search vectors. To publish a new version:
+```bash
+xz -9e -T0 -c data/national_law_service.sqlite > data/published/national_law_service.sqlite.xz
+(cd data && shasum -a 256 national_law_service.sqlite > published/national_law_service.sqlite.sha256)
+```
+Commit both files. A push to `main` redeploys the site. In this SQLite setup, changes made through
+the admin API of a running container are lost when it restarts.
+
+### 5. Build & Verify a Signed Air-Gapped Snapshot
 ```bash
 uv run --no-project --python 3.12 --with cryptography --with numpy \
   python scripts/build_law_snapshot.py \

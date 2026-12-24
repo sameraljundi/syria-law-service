@@ -1,6 +1,7 @@
 """Read-only dashboard query service for catalog exploration, KPIs, and entity monitoring."""
 from __future__ import annotations
 
+import threading
 from collections import Counter
 from datetime import date
 from typing import Callable, Optional
@@ -66,8 +67,54 @@ def _matches_query(law: Law, q_norm: str) -> bool:
 class DashboardQueryService:
     """Read-only aggregation and catalog queries powering the National Law Dashboard."""
 
-    def __init__(self, uow_factory: Callable[[], UnitOfWorkPort]) -> None:
+    def __init__(
+        self,
+        uow_factory: Callable[[], UnitOfWorkPort],
+        *,
+        cache_laws: bool = False,
+    ) -> None:
+        """`cache_laws` keeps the loaded laws in memory until the audit ledger tip moves."""
         self._uow_factory = uow_factory
+        self._cache_laws = cache_laws
+        self._cache_lock = threading.Lock()
+        self._cached_tip: Optional[tuple[int, str]] = None
+        self._cached_laws: tuple[Law, ...] = ()
+
+    def _load_laws(
+        self,
+        uow: UnitOfWorkPort,
+        *,
+        domain: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        include_drafts: bool = False,
+    ) -> list[Law]:
+        if not self._cache_laws:
+            return uow.laws.list_laws(
+                domain=domain,
+                entity_id=entity_id,
+                include_drafts=include_drafts,
+                limit=100_000,
+                offset=0,
+            )
+
+        # Every lifecycle change appends a ledger event, so an unchanged tip means unchanged laws.
+        # The lock makes simultaneous first requests share one load instead of each doing their own.
+        with self._cache_lock:
+            tip = uow.ledger.get_tip()
+            if self._cached_tip != tip:
+                self._cached_laws = tuple(
+                    uow.laws.list_laws(include_drafts=True, limit=100_000, offset=0)
+                )
+                self._cached_tip = tip
+            laws = self._cached_laws
+
+        return [
+            law
+            for law in laws
+            if (include_drafts or law.status != LawStatus.DRAFT)
+            and (not domain or domain in law.domains)
+            and (not entity_id or entity_id in law.implementing_entities)
+        ]
 
     @staticmethod
     def _allow_drafts(principal: ConsumerPrincipal, include_drafts: bool) -> bool:
@@ -110,12 +157,11 @@ class DashboardQueryService:
         q_norm = q.strip().casefold() if q and q.strip() else None
 
         with self._uow_factory() as uow:
-            raw_laws = uow.laws.list_laws(
+            raw_laws = self._load_laws(
+                uow,
                 domain=norm_domain,
                 entity_id=norm_entity,
                 include_drafts=allow_drafts,
-                limit=100_000,
-                offset=0,
             )
 
         filtered: list[Law] = []
@@ -150,10 +196,9 @@ class DashboardQueryService:
         allow_drafts = self._allow_drafts(caller, include_drafts=True)
 
         with self._uow_factory() as uow:
-            raw_laws = uow.laws.list_laws(
+            raw_laws = self._load_laws(
+                uow,
                 include_drafts=allow_drafts,
-                limit=100_000,
-                offset=0,
             )
             visible_laws = [
                 law
@@ -231,11 +276,10 @@ class DashboardQueryService:
         allow_drafts = self._allow_drafts(caller, include_drafts=True)
 
         with self._uow_factory() as uow:
-            raw_laws = uow.laws.list_laws(
+            raw_laws = self._load_laws(
+                uow,
                 entity_id=norm_entity,
                 include_drafts=allow_drafts,
-                limit=100_000,
-                offset=0,
             )
             visible_laws = self._sort_laws(
                 [

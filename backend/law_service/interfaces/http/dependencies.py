@@ -1,6 +1,7 @@
 """FastAPI dependencies and runtime container wiring for `national-law-service`."""
 from __future__ import annotations
 
+import os
 import sqlite3
 from dataclasses import dataclass
 from pathlib import Path
@@ -19,6 +20,7 @@ from law_service.infrastructure.persistence import (
     SqliteUnitOfWork,
     init_sqlite_database,
 )
+from law_service.infrastructure.published_corpus import load_published_vectors
 from law_service.infrastructure.retrieval import (
     DeterministicHashEmbedder,
     NumpyVectorSearchAdapter,
@@ -94,14 +96,18 @@ def build_sqlite_container(
     """Create a self-contained SQLite + FTS5 + NumPy vector `LawServiceContainer`."""
     init_sqlite_database(db_path).close()
     embedder = DeterministicHashEmbedder(dimension=128)
-    vectors = NumpyVectorSearchAdapter(dimension=128)
     read_factory = lambda: SqliteUnitOfWork(db_path, read_only=True)
     write_factory = lambda: SqliteUnitOfWork(db_path)
 
-    # Hydrate in-memory vector index for any laws already stored in `db_path`
+    # Use the prebuilt vector index when it matches `db_path`; otherwise build it from the stored laws
     with read_factory() as uow:
-        for existing_law in uow.laws.list_laws(include_drafts=False, limit=10_000):
-            vectors.index_law(existing_law, embedder)
+        vectors = load_published_vectors(
+            os.getenv("LAW_SERVICE_VECTORS_PATH"), ledger_tip=uow.ledger.get_tip()
+        )
+        if vectors is None:
+            vectors = NumpyVectorSearchAdapter(dimension=embedder.dimension)
+            for existing_law in uow.laws.list_laws(include_drafts=False, limit=10_000):
+                vectors.index_law(existing_law, embedder)
 
     lexical = SqliteFtsSearchAdapter(read_factory)
     query_service = LawQueryService(
@@ -114,7 +120,7 @@ def build_sqlite_container(
         write_factory,
         on_law_mutated=lambda law: vectors.index_law(law, embedder),
     )
-    dashboard_service = DashboardQueryService(read_factory)
+    dashboard_service = DashboardQueryService(read_factory, cache_laws=True)
     registry = auth_registry or ConsumerAuthRegistry.from_yaml()
     return LawServiceContainer(
         uow_factory=write_factory,
