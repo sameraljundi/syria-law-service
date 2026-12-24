@@ -47,6 +47,13 @@ from law_service.ingest.extract import (
     require_pdftotext,
     require_pypdf,
 )
+from law_service.ingest.html_source import (
+    HTML_TEXT_MARKER,
+    HtmlPages,
+    html_scan_url,
+    html_to_text,
+    read_html,
+)
 from law_service.ingest.identity import (
     clean_source_title,
     filename_aliases,
@@ -104,11 +111,16 @@ _CENTRAL = ConsumerPrincipal(
     can_view_drafts=True,
 )
 
+# The PDF of Law 31/2006 is too damaged to split. Its HTML page gives articles 1 to 565.
+_LAW_31_2006_ARTICLES = [str(number) for number in range(1, 566)]
+
 _IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png"}
 _SKIP_MARSOUM_TYPES = ("قرار",)
 _WORD_RE = re.compile(r"[\w\u0600-\u06FF]+", re.U)
-_LINK_ONLY_RE = re.compile(r"اذهب\s+الى\s+الرابط|الرابط\s+المرفق|يرجى\s+تحميل\s+الملف")
+_LINK_ONLY_RE = re.compile(r"اذهب\s+الى\s+الرابط|الرابط\s+المرفق|يرجى\s+تحميل\s+الملف|الضغط\s+على\s+الرابط")
 _MIN_BODY_WORDS = 15
+# Two saved pages of one law differ by a few characters in the signing date.
+_SAME_TEXT_TOLERANCE = 0.02
 
 
 @dataclass
@@ -300,12 +312,28 @@ def _decree_number(law_id: str) -> Optional[str]:
     return law_id.split("-")[-2] if "DEC" in law_id else None
 
 
-def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw], Optional[dict[str, str]]]:
-    raw = extract_source_text(path)
+def _html_text(page: Optional[Path]) -> str:
+    """Return the text of the saved page, or nothing when there is no page or it holds no law."""
+    if page is None:
+        return ""
+    text = html_to_text(read_html(page))
+    return "" if _is_missing_body(clean_extracted_text(text).body) else text
+
+
+def _scan_url(path: Path, page: Optional[Path]) -> str:
+    return extract_pdf_scan_url(path) or (html_scan_url(read_html(page)) if page else "")
+
+
+def prepare_source(
+    path: Path, *, source_tag: str, html_pages: HtmlPages = HtmlPages({})
+) -> tuple[Optional[PreparedLaw], Optional[dict[str, str]]]:
     kind = "marsoum" if source_tag == "syrian_memory_marsoum" else "parliament"
+    page = html_pages.find(path) if kind == "parliament" else None
+    html_text = _html_text(page)
+    raw = html_text or extract_source_text(path)
     cleaned = clean_extracted_text(raw, source_kind=kind)
     identity_text = cleaned.metadata_text
-    if path.suffix.lower() == ".pdf":
+    if path.suffix.lower() == ".pdf" and not html_text:
         # Keep parliament identity/status on pdftotext order when alignment drops a header token.
         order_cleaned = clean_extracted_text(
             "\n".join(extract_pdftotext_pages(path)),
@@ -406,6 +434,14 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
         f"source_file:{path.as_posix()}",
         f"source_sha256:{source_file_sha256(path)}",
     ]
+    if html_text and page is not None:
+        keywords.extend(
+            (
+                HTML_TEXT_MARKER,
+                f"text_source_file:{page.as_posix()}",
+                f"text_source_sha256:{source_file_sha256(page)}",
+            )
+        )
     if issue_date:
         keywords.append(f"issue_date:{issue_date.isoformat()}")
     if publication_date:
@@ -429,7 +465,7 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
     if missing_body:
         keywords.append("missing_body")
         if path.suffix.lower() == ".pdf":
-            scan_url = extract_pdf_scan_url(path)
+            scan_url = _scan_url(path, page)
             if scan_url:
                 keywords.append(f"scan_url:{scan_url}")
     source_not_in_force = page_source_not_in_force(identity_text) or page_source_not_in_force(
@@ -460,20 +496,36 @@ def prepare_source(path: Path, *, source_tag: str) -> tuple[Optional[PreparedLaw
     return prepared, None
 
 
-def _collision_rank(prepared: PreparedLaw) -> tuple[int, int, int]:
+def _collision_rank(prepared: PreparedLaw) -> tuple[int, int]:
     path = Path(prepared.source_path)
     filename_id = parse_filename_identity(path, year_hint=prepared.year)
     own_filename = 1 if filename_id and filename_id.law_id == prepared.law_id else 0
     instructions = 0 if is_standalone_implementing_instructions(path) else 1
-    return (instructions, own_filename, len(prepared.body))
+    return (instructions, own_filename)
+
+
+def _page_date_is_signed(prepared: PreparedLaw) -> bool:
+    """True when the page's own date also stands in the text, as in "الموافق لـ 1 / 9 / 2016"."""
+    prefix = "issue_date:"
+    issued = next((word[len(prefix) :] for word in prepared.keywords if word.startswith(prefix)), "")
+    if not issued:
+        return False
+    year, month, day = (int(part) for part in issued.split("-"))
+    gap = r"\s*[-/]\s*"
+    return re.search(rf"(?<!\d)0?{day}{gap}0?{month}{gap}{year}(?!\d)", prepared.body) is not None
 
 
 def _prefer_collision(current: PreparedLaw, incoming: PreparedLaw) -> PreparedLaw:
-    if _collision_rank(incoming) > _collision_rank(current):
+    """Choose between two sources of one law: the fuller text, or the right date for the same text."""
+    ranks = _collision_rank(current), _collision_rank(incoming)
+    if ranks[0] != ranks[1]:
+        return incoming if ranks[1] > ranks[0] else current
+    sizes = len(current.body), len(incoming.body)
+    if abs(sizes[0] - sizes[1]) > _SAME_TEXT_TOLERANCE * max(sizes):
+        return incoming if sizes[1] > sizes[0] else current
+    if incoming.source_path.endswith(".txt"):
         return incoming
-    if _collision_rank(incoming) == _collision_rank(current) and incoming.source_path.endswith(".txt"):
-        return incoming
-    return current
+    return incoming if _page_date_is_signed(incoming) and not _page_date_is_signed(current) else current
 
 
 def finalize_corpus(laws: list[PreparedLaw]) -> list[PreparedLaw]:
@@ -486,6 +538,7 @@ def prepare_corpus(
     *,
     laws_dir: Path,
     marsoum_dir: Path,
+    html_dir: Optional[Path] = None,
     limit: int = 0,
     report: Optional[IngestReport] = None,
 ) -> list[PreparedLaw]:
@@ -495,6 +548,7 @@ def prepare_corpus(
     marsoum_sources, image_only = discover_marsoum_sources(marsoum_dir)
     report.skipped_image_only.extend(image_only)
 
+    html_pages = HtmlPages.read(html_dir)
     by_id: dict[str, PreparedLaw] = {}
     sources: list[tuple[Path, str]] = [
         (path, "syrian_law_1920_2024") for path in discover_parliament_pdfs(laws_dir)
@@ -503,7 +557,7 @@ def prepare_corpus(
 
     for path, tag in sources:
         try:
-            prepared, skip = prepare_source(path, source_tag=tag)
+            prepared, skip = prepare_source(path, source_tag=tag, html_pages=html_pages)
         except Exception as exc:
             report.prepare_errors.append({"path": str(path), "reason": repr(exc)})
             continue
@@ -809,6 +863,7 @@ def verify_canonical_db(db_path: Path) -> dict[str, Any]:
         law31 = conn.execute(
             """
             SELECT article_number FROM law_articles WHERE law_id = ?
+            ORDER BY CAST(article_number AS INTEGER)
             """,
             ("LAW-31-2006",),
         ).fetchall()
@@ -979,7 +1034,7 @@ def verify_canonical_db(db_path: Path) -> dict[str, Any]:
             and int(scan_url_count) >= 350
             and int(not_in_force_count) >= 80
             and int(start_date_count) >= 1
-            and checks["law_31_2006_articles"] == ["unsplit"]
+            and checks["law_31_2006_articles"] in (["unsplit"], _LAW_31_2006_ARTICLES)
             and civil_proc is not None
             and "unconfirmed" in ((civil_proc["note"] or "") if civil_proc else "")
             and int(decree_50_articles) >= 80
@@ -1029,6 +1084,7 @@ def rebuild_canonical_corpus(
     laws_dir: Path,
     marsoum_dir: Path,
     report_path: Path,
+    html_dir: Optional[Path] = None,
     postgres_url: str = "",
     limit: int = 0,
     replace_canonical: bool = True,
@@ -1041,6 +1097,7 @@ def rebuild_canonical_corpus(
     prepared = prepare_corpus(
         laws_dir=laws_dir,
         marsoum_dir=marsoum_dir,
+        html_dir=html_dir,
         limit=limit,
         report=report,
     )

@@ -16,6 +16,7 @@ from dataclasses import dataclass, replace
 from itertools import combinations
 from typing import Iterable, Optional, Protocol, Sequence, TypeVar
 
+from law_service.ingest.html_source import HTML_TEXT_MARKER
 from law_service.ingest.letters import fold_arabic_letters
 
 _LETTERS = "\u0621-\u063a\u0641-\u064a"
@@ -155,6 +156,10 @@ def repair_corpus_spelling(laws: Sequence[LawT]) -> list[LawT]:
     spelling = CorpusSpelling.read(law.body for law in laws)
     repaired: list[LawT] = []
     for law in laws:
+        if HTML_TEXT_MARKER in getattr(law, "keywords", ()):
+            # The page was never printed to PDF, so its letters are in the order they were typed.
+            repaired.append(law)
+            continue
         body = _respell(law.body, spelling)
         articles = tuple((number, _respell(text, spelling)) for number, text in law.articles)
         title = _respell(law.title_ar, spelling)

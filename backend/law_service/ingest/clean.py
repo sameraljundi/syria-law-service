@@ -71,7 +71,7 @@ _APPENDIX_HEADING_RE = re.compile(
 _BODY_START_RE = re.compile(
     r"^(?:"
     r"رئيس الجمهورية|رئيس مجلس|مجلس الشعب|"
-    r"المادة|مادة|\(المادة|/مادة|"
+    r"المادّ?ة|مادّ?ة|\(المادة|/مادة|"
     r"باب |الفصل |"
     r"يرسم ما يلي|يقرر ما يلي|يصدر ما يلي|"
     r"وفيما يلي نص"
@@ -203,7 +203,7 @@ _SIGNATURE_WINDOW = 6
 _DECISION_HEADER_RE = re.compile(r"^قرار\s+رقم")
 # "التعليمات التنفيذية: التعليمات التنفيذية للقانون." defines a term.
 _INSTRUCTIONS_DEFINITION_RE = re.compile(r"^التعليمات التنفيذية\s*(?::|\.\.)\s*\S")
-_ARTICLE_LINE_RE = re.compile(r"^[(/\s]*(?:المادة|مادة)[\s()/:.\-–—ـ]*(\d{1,4})")
+_ARTICLE_LINE_RE = re.compile(r"^[(/\s]*(?:المادّ?ة|مادّ?ة)[\s()/:.\-–—ـ]*(\d{1,4})")
 _ARABIC_WORD_RE = re.compile(r"[\u0621-\u064A]{4,}")
 
 

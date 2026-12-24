@@ -5,6 +5,7 @@ import pytest
 
 from law_service.domain import RelationType
 from law_service.ingest.law_names import LawNames
+from law_service.ingest.relation_grammar import article_numbers
 from law_service.ingest.relations import extract_relation_candidates
 
 AMENDS, REPEALS = RelationType.AMENDS, RelationType.REPEALS
@@ -194,3 +195,7 @@ def test_no_law_changes_one_that_was_made_after_it() -> None:
 def test_negated_change_is_a_reference(verb: str) -> None:
     links = _links(f"المادة 1\n{verb} القانون رقم 1 لعام 2000.", "LAW-1-2000")
     assert links["LAW-1-2000"][0] is RelationType.REFERS_TO
+
+
+def test_article_range_between_one_pair_of_slashes_is_read() -> None:
+    assert article_numbers("المواد من /116 وحتي 127/ ") == tuple(str(n) for n in range(116, 128))

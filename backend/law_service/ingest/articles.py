@@ -15,36 +15,38 @@ _PUNCT = r"[\s\(\)\[\]\{\}:./\\\-–—ـ_،,\u200c\u00ad\u064B-\u0652]*"
 # Line-start article headers, including `المادة (:)1`, `المادة ـ 2`, `المادة – – 1`,
 # `/مادة / 1`, and `(المادة )1`.
 _ARTICLE_HEADER_RE = re.compile(
-    r"(?m)^[ \t]*(?:[\(/]\s*)?(?:الـ*مادة|مادة)"
+    r"(?m)^[ \t]*(?:[\(/\"«“]\s*|[-–—][ \t]+)?(?:الـ*مادّ?ة|مادّ?ة)"
     + _PUNCT
     + r"(\d{1,4})"
     + r"(?:\s*/\s*)?"
     + r"(?:"
     + _PUNCT
     + r")?"
-    + r"(?:\s*(مكرر(?:\s*\d+)?))?"
+    + r"(?:\s*(مكرر(?:[ \t]*\d+(?!\d|[ \t]*[-–—ـ]))?))?"
 )
 
 # Mid-line headings that are not bare citations: `المادة ( )62يتولى`, `المادة-2-`.
 _PAREN_HEADER_RE = re.compile(
-    r"(?:الـ*مادة|مادة)\s*"
+    r"(?:الـ*مادّ?ة|مادّ?ة)\s*"
     r"(?:"
     r"\(\s*:?\s*\)"
     r"|\(\s*\d{1,4}\s*\)"
     r")"
-    r"\s*(\d{1,4})"
-    r"(?:\s*(مكرر(?:\s*\d+)?))?"
+    r"[ \t]*(\d{1,4})"
+    r"(?:\s*(مكرر(?:[ \t]*\d+(?!\d|[ \t]*[-–—ـ]))?))?"
 )
 _DASHED_MIDLINE_RE = re.compile(
-    r"(?:الـ*مادة|مادة)\s*[-–—ـ]\s*(\d{1,4})\s*[-–—ـ]"
-    r"(?:\s*(مكرر(?:\s*\d+)?))?"
+    r"(?:الـ*مادّ?ة|مادّ?ة)\s*[-–—ـ]\s*(\d{1,4})\s*[-–—ـ]"
+    r"(?:\s*(مكرر(?:[ \t]*\d+(?!\d|[ \t]*[-–—ـ]))?))?"
 )
 _WRAPPED_HEADER_RE = re.compile(
-    r"\(\s*(?:الـ*مادة|مادة)\s*\)?\s*"
+    r"\(\s*(?:الـ*مادّ?ة|مادّ?ة)\s*\)?\s*"
     + _PUNCT
     + r"(\d{1,4})"
-    r"(?:\s*(مكرر(?:\s*\d+)?))?"
+    r"(?:\s*(مكرر(?:[ \t]*\d+(?!\d|[ \t]*[-–—ـ]))?))?"
 )
+# "تعدل المواد وفق الآتي: المادة /116/ أعضاء الهيئة ...": the new text starts on the same line.
+_ANNOUNCED_HEADER_RE = re.compile(r"(?<=:)[ \t]*(?:الـ*مادّ?ة|مادّ?ة)[ \t]*/[ \t]*(\d{1,4})[ \t]*/")
 _AR = "\u0621-\u064A"
 _LAW_NOUN = (
     r"(?:ال)?(?:قانون|مرسوم|قرار|نظام|دستور|اتفاقية|لائحة|تعليمات|مشروع|عقد|بلاغ)|"
@@ -73,10 +75,11 @@ _CITATION_PREFIX_RE = re.compile(
 _CHANGE_VERB_PREFIX_RE = re.compile(
     rf"(?<![{_AR}])[وف]?(?:[يت]لغى|[يت]عدل|تعديل|[يت]ضاف|[يت]ستبدل)(?:\s+(?:مطلع|نص|أحكام|احكام))?\s*$"
 )
-_FIRST_ARTICLE_RE = re.compile(rf"[^{_AR}]*(?:الـ*مادة|مادة){_PUNCT}1(?!\d)")
+_FIRST_ARTICLE_RE = re.compile(rf"[^{_AR}]*(?:الـ*مادّ?ة|مادّ?ة){_PUNCT}1(?!\d)")
 _ENACTING_FORMULA_RE = re.compile(r"(?:يرسم|يصدر|يقرر|قرر)\s*ما\s*(?:يلي|يأتي|ياتي)")
-# A page break can leave the word "المادة" alone on the line above its heading.
-_STRAY_HEADER_WORD_RE = re.compile(r"(?:^|\n)[ \t]*(?:الـ*مادة|مادة)[ \t]*\n\s*$")
+# A page break can leave the word "المادة" alone on the line above its heading,
+# and some pages print it twice: "المادة المادة - 209".
+_STRAY_HEADER_WORD_RE = re.compile(r"(?:^|\n)[ \t]*(?:الـ*مادّ?ة|مادّ?ة)(?:[ \t]*\n\s*|[ \t]+)$")
 
 
 # "المادة 109: 1- ..." is often extracted as "المادة -1 :109 ...": the first clause
@@ -148,7 +151,7 @@ def _is_only_heading_for_number(text: str, match: re.Match[str]) -> bool:
     """True when a blank line precedes the heading and its number is not used later."""
     if not re.search(r"\n[ \t]*\n[ \t]*$", text[: match.start()]):
         return False
-    later = re.compile(rf"(?:الـ*مادة|مادة){_PUNCT}{match.group(1)}(?!\d)")
+    later = re.compile(rf"(?:الـ*مادّ?ة|مادّ?ة){_PUNCT}{match.group(1)}(?!\d)")
     return later.search(text, match.end()) is None
 
 
@@ -189,7 +192,7 @@ def _is_citation(text: str, match: re.Match[str], last_number: int) -> bool:
 def _header_candidates(text: str) -> list[re.Match[str]]:
     found: list[re.Match[str]] = []
     occupied: list[tuple[int, int]] = []
-    for pattern in (_ARTICLE_HEADER_RE, _PAREN_HEADER_RE, _DASHED_MIDLINE_RE, _WRAPPED_HEADER_RE):
+    for pattern in (_ARTICLE_HEADER_RE, _PAREN_HEADER_RE, _DASHED_MIDLINE_RE, _WRAPPED_HEADER_RE, _ANNOUNCED_HEADER_RE):
         for match in pattern.finditer(text):
             if _overlaps(match, occupied):
                 continue
@@ -221,7 +224,7 @@ def _missing_heading(text: str, number: int, start: int, end: int) -> _Heading |
     """Find a damaged or mid-line heading for a number that is missing in sequence."""
     tail = rf"{_PUNCT}{number}(?!\d)[ \t]*[-–—/:)]?"
     patterns = (
-        re.compile(rf"(?m)^[ \t]*(?:{_DAMAGED_LINE_WORD}){tail}"),
+        re.compile(rf"(?m)^[ \t]*(?:المادة[ \t]+)?(?:{_DAMAGED_LINE_WORD}){tail}"),
         re.compile(rf"(?:المادة|مادة|(?<=\.)لمادة){tail}"),
     )
     for pattern in patterns:

@@ -11,6 +11,8 @@ import re
 from dataclasses import replace
 from typing import TYPE_CHECKING
 
+from law_service.ingest.html_source import HTML_TEXT_MARKER
+
 if TYPE_CHECKING:
     from law_service.ingest.pipeline import PreparedLaw
 
@@ -53,6 +55,8 @@ def mark_broken_letters(laws: list[PreparedLaw]) -> list[PreparedLaw]:
     """Add the marker to every law that holds a broken line. No text changes."""
     marked = []
     for law in laws:
-        found = broken_letter_keywords(law.articles)
+        # Text from the HTML page never went through a PDF, so a line of short words is real.
+        from_html = HTML_TEXT_MARKER in law.keywords
+        found = () if from_html else broken_letter_keywords(law.articles)
         marked.append(replace(law, keywords=(*law.keywords, *found)) if found else law)
     return marked

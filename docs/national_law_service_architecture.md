@@ -93,6 +93,18 @@ These keywords tell a consumer to open the source before it cites a text. None o
 | `same_text_as:PRES-DEC-2-2022` | Another law ID holds the same text. |
 | `broken_letters`, `broken_letters_article:20` | The PDF lost letters in at least one line of article 20. |
 
+### Where the text comes from
+
+The parliament PDFs are prints of the parliament web pages, and printing lost letters. When the saved HTML page of a law holds its text, the import reads the page. The PDF stays the registered source.
+
+| Keyword | Meaning |
+|---|---|
+| `source_file:`, `source_sha256:` | The PDF or text file that the law is registered from. |
+| `text_source:html` | The text was read from the saved HTML page. Without it, the text comes from `source_file`. |
+| `text_source_file:`, `text_source_sha256:` | The HTML page and its SHA-256. |
+
+The pages declare `charset=windows-1256` but are saved as UTF-8. The import reads UTF-8 only and reports any other page as an error. Clause numbers that a browser draws for a list are written into the text, and the cells of a table row are separated by a tab.
+
 ### Corrected law IDs
 
 Three decrees had a misread number or year in their ID. They were corrected in the sixth import:

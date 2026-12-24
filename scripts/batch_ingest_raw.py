@@ -55,6 +55,11 @@ def main(argv: list[str] | None = None) -> int:
         help="Directory of raw Syrian parliament PDFs",
     )
     parser.add_argument(
+        "--html-dir",
+        default="data/raw/parlimant_laws_html",
+        help="Directory of the saved parliament HTML pages, the first choice for law text",
+    )
+    parser.add_argument(
         "--marsoum-dir",
         default="data/raw/syrian_memory_marsoum",
         help="Directory of raw Marsoums",
@@ -82,6 +87,7 @@ def main(argv: list[str] | None = None) -> int:
             sqlite_db=Path(args.sqlite_db),
             laws_dir=Path(args.laws_dir),
             marsoum_dir=Path(args.marsoum_dir),
+            html_dir=Path(args.html_dir),
             report_path=Path(args.report),
             postgres_url=args.postgres_url,
             limit=args.limit,

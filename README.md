@@ -142,6 +142,7 @@ uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
 Expects:
 
 - `data/raw/syrian_law_1920-2024_ar/`
+- `data/raw/parlimant_laws_html/` (saved parliament pages, the first choice for law text)
 - `data/raw/syrian_memory_marsoum/`
 - system `pdftotext`
 - Python `pypdf`

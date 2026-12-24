@@ -142,6 +142,7 @@ uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
 يتوقع:
 
 - `data/raw/syrian_law_1920-2024_ar/`
+- `data/raw/parlimant_laws_html/` (صفحات مجلس الشعب المحفوظة، وهي المصدر الأول لنص القانون)
 - `data/raw/syrian_memory_marsoum/`
 - أداة النظام `pdftotext`
 - حزمة `pypdf`
