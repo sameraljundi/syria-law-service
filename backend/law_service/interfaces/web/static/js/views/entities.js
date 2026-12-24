@@ -7,6 +7,7 @@ import {
   impactBadge,
   loadingPanel,
   renderSortableTable,
+  repealBadge,
   statusBadge,
   todayIso,
   toast,
@@ -143,7 +144,7 @@ export async function render(container, params) {
         render: (r) => preferTitle(r),
       },
       { key: "instrument_type", label: t("entities.col.instrument"), render: (r) => formatInstrument(r.instrument_type) },
-      { key: "status_as_of", label: t("entities.col.status"), render: (r) => statusBadge(r.status_as_of) },
+      { key: "status_as_of", label: t("entities.col.status"), render: (r) => el("div", { className: "chip-list" }, [statusBadge(r.status_as_of), repealBadge(r.repeal_notice)]) },
       { key: "active_article_count", label: t("entities.col.articles"), render: (r) => `${r.active_article_count} / ${r.article_count}` },
     ],
   });

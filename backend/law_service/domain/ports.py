@@ -16,6 +16,7 @@ from law_service.domain.value_objects import (
     ImpactCheckResult,
     InstrumentType,
     LawStatus,
+    RepealNotice,
 )
 
 
@@ -56,6 +57,7 @@ class LawSearchHit:
     score: float
     match_sources: tuple[str, ...] = ()
     implementing_entities: tuple[str, ...] = ()
+    repeal_notice: Optional[RepealNotice] = None
 
 
 @dataclass(frozen=True)
@@ -82,6 +84,7 @@ class ConsolidatedLawView:
     summary_en: Optional[str]
     articles: tuple[ArticleVersion, ...]
     version: int
+    repeal_notice: Optional[RepealNotice] = None
 
 
 @dataclass(frozen=True)

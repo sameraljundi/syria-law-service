@@ -7,6 +7,8 @@ import {
   formatInstrument,
   impactBadge,
   loadingPanel,
+  repealBadge,
+  repealNotice,
   shortHash,
   statusBadge,
   todayIso,
@@ -103,6 +105,7 @@ export async function render(container, params) {
     ]),
     el("div", { className: "chip-list" }, [
       statusBadge(law.status_as_of),
+      repealBadge(law.repeal_notice),
       el("span", { className: "badge badge-neutral", text: formatInstrument(law.instrument_type) }),
       el("span", { className: "badge badge-neutral", text: t("law.rank", { n: law.authority_rank }) }),
       el("span", { className: "badge badge-neutral", text: `v${law.version}` }),
@@ -437,6 +440,7 @@ export async function render(container, params) {
             citOut.replaceChildren(
               el("div", { className: "chip-list" }, [
                 impactBadge(res.status),
+                repealBadge(res.repeal_notice),
                 el("span", {
                   className: "mono",
                   text: `needs_legal_review=${res.needs_legal_review}`,
@@ -464,6 +468,7 @@ export async function render(container, params) {
 
   container.replaceChildren(
     header,
+    ...(law.repeal_notice ? [repealNotice(law.repeal_notice)] : []),
     metaPanel,
     timeTravelPanel,
     ribbonPanel,

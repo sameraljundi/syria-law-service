@@ -82,6 +82,7 @@ from law_service.domain.value_objects import (
     LawAction,
     LawStatus,
     RelationType,
+    RepealNotice,
     normalize_article_number,
 )
 
@@ -135,6 +136,7 @@ __all__ = [
     "PendingLifecycleEvent",
     "RelationRepositoryPort",
     "RelationType",
+    "RepealNotice",
     "SuspensionWindow",
     "TIER_CLEARANCE_CEILING",
     "TemporalOverlapError",

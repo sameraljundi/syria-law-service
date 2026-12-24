@@ -16,6 +16,7 @@ from law_service.domain import (
     LawSearchHit,
     LawStatus,
     LifecycleEvent,
+    RepealNotice,
 )
 
 
@@ -67,6 +68,7 @@ class LawCatalogEntry:
     version: int
     article_count: int
     active_article_count: int
+    repeal_notice: Optional[RepealNotice] = None
 
 
 @dataclass(frozen=True)

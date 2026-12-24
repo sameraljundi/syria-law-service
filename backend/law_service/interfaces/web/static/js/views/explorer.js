@@ -5,6 +5,7 @@ import {
   errorPanel,
   formatInstrument,
   loadingPanel,
+  repealBadge,
   renderSortableTable,
   statusBadge,
   todayIso,
@@ -135,7 +136,11 @@ export async function render(container) {
             key: "status_as_of",
             label: t("explorer.col.status"),
             sortable: true,
-            render: (r) => statusBadge(r.status_as_of),
+            render: (r) =>
+              el("div", { className: "chip-list" }, [
+                statusBadge(r.status_as_of),
+                repealBadge(r.repeal_notice),
+              ]),
           },
           {
             key: "effective_from",

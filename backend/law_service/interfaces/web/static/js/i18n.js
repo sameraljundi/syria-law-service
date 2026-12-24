@@ -204,6 +204,10 @@ const EN = {
 
   "law.loading": "Loading {id} as of {date}…",
   "law.back": "← Back to Explorer",
+  "repeal.badge": "Repeal not confirmed",
+  "repeal.explain": "This law is recorded as in force, but it may have been repealed. The central legal authority has not confirmed this yet.",
+  "repeal.source": "The page this law was taken from says it is not in force.",
+  "repeal.by": "Possibly repealed by:",
   "law.rank": "Rank {n}",
   "law.issuing": "Issuing Authority",
   "law.range": "Effective Range",
@@ -507,6 +511,10 @@ const AR = {
 
   "law.loading": "جارٍ تحميل {id} اعتباراً من {date}…",
   "law.back": "العودة إلى المستكشف →",
+  "repeal.badge": "الإلغاء غير مؤكد",
+  "repeal.explain": "هذا القانون مسجّل على أنه نافذ، لكنه قد يكون ملغى. ولم تؤكد السلطة القانونية المركزية ذلك بعد.",
+  "repeal.source": "تذكر الصفحة التي أُخذ منها هذا القانون أنه غير نافذ.",
+  "repeal.by": "قد يكون ملغى بموجب:",
   "law.rank": "رتبة {n}",
   "law.issuing": "جهة الإصدار",
   "law.range": "نطاق السريان",

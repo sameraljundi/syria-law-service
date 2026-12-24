@@ -17,7 +17,7 @@ from law_service.domain import (
     InstrumentType,
     LawStatus,
 )
-from law_service.interfaces.http.schemas import LifecycleEventModel
+from law_service.interfaces.http.schemas import LifecycleEventModel, RepealNoticeModel
 
 
 class WhoAmIResponse(BaseModel):
@@ -69,6 +69,7 @@ class LawCatalogEntryModel(BaseModel):
     version: int
     article_count: int
     active_article_count: int
+    repeal_notice: Optional[RepealNoticeModel] = None
 
     @classmethod
     def from_domain(cls, entry: LawCatalogEntry) -> "LawCatalogEntryModel":
@@ -92,6 +93,7 @@ class LawCatalogEntryModel(BaseModel):
             version=entry.version,
             article_count=entry.article_count,
             active_article_count=entry.active_article_count,
+            repeal_notice=RepealNoticeModel.from_domain(entry.repeal_notice),
         )
 
 

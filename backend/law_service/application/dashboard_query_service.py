@@ -11,6 +11,7 @@ from law_service.application.dtos import (
     EntityOverview,
     LawCatalogEntry,
 )
+from law_service.application.repeal_notice import RepealNoticeBuilder
 from law_service.domain import (
     DEFAULT_PUBLIC_PRINCIPAL,
     GENESIS_HASH,
@@ -26,7 +27,7 @@ from law_service.domain import (
 )
 
 
-def _to_catalog_entry(law: Law, as_of: date) -> LawCatalogEntry:
+def _to_catalog_entry(law: Law, as_of: date, notices: RepealNoticeBuilder) -> LawCatalogEntry:
     all_versions = law.all_article_versions()
     distinct_articles = len({art.article_number for art in all_versions})
     active_articles = len(law.consolidated_articles_as_of(as_of))
@@ -50,6 +51,7 @@ def _to_catalog_entry(law: Law, as_of: date) -> LawCatalogEntry:
         version=law.version,
         article_count=distinct_articles,
         active_article_count=active_articles,
+        repeal_notice=notices.for_law(law, as_of),
     )
 
 
@@ -181,7 +183,9 @@ class DashboardQueryService:
         safe_offset = max(0, int(offset))
         safe_limit = max(1, int(limit))
         page_laws = ordered[safe_offset : safe_offset + safe_limit]
-        entries = [_to_catalog_entry(law, effective_as_of) for law in page_laws]
+        with self._uow_factory() as uow:
+            notices = RepealNoticeBuilder(uow, caller)
+            entries = [_to_catalog_entry(law, effective_as_of, notices) for law in page_laws]
         return (entries, total)
 
     def summary(
@@ -295,13 +299,16 @@ class DashboardQueryService:
                 entity_id=norm_entity,
                 limit=max(1, tip_seq),
             )
+            notices = RepealNoticeBuilder(uow, caller)
+            catalog_entries = tuple(
+                _to_catalog_entry(law, effective_as_of, notices) for law in visible_laws
+            )
 
         visible_events = [ev for ev in raw_events if ev.law_id in visible_ids]
         event_counts: Counter[str] = Counter(ev.event_type.value for ev in visible_events)
         visible_events.sort(key=lambda ev: ev.seq, reverse=True)
         capped_recent = tuple(visible_events[: max(1, int(recent_limit))])
 
-        catalog_entries = tuple(_to_catalog_entry(law, effective_as_of) for law in visible_laws)
         return EntityOverview(
             entity_id=norm_entity,
             as_of_date=effective_as_of,

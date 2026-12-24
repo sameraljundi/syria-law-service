@@ -71,6 +71,29 @@ export function statusBadge(status) {
   return el("span", { className: `badge badge-${s}`, text: statusLabel(s) });
 }
 
+export function repealBadge(notice) {
+  if (!notice) return null;
+  return el("span", { className: "badge badge-needs_legal_review", text: t("repeal.badge") });
+}
+
+export function repealNotice(notice) {
+  if (!notice) return null;
+  const ids = notice.possible_repealing_law_ids || [];
+  return el("div", { className: "notice notice-warn" }, [
+    el("strong", { text: t("repeal.badge") }),
+    el("div", { text: t("repeal.explain") }),
+    notice.source_says_not_in_force ? el("div", { text: t("repeal.source") }) : null,
+    ids.length
+      ? el("div", { className: "chip-list" }, [
+          el("span", { text: t("repeal.by") }),
+          ...ids.map((id) =>
+            el("a", { href: `#/law/${encodeURIComponent(id)}`, className: "mono", text: id })
+          ),
+        ])
+      : null,
+  ]);
+}
+
 export function impactBadge(status) {
   const s = String(status || "not_found").toLowerCase();
   return el("span", { className: `badge badge-${s}`, text: impactLabel(s) });
