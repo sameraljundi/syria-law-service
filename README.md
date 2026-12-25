@@ -41,7 +41,9 @@ docs/
 └── national_law_service_architecture.md
 migrations/                           # Postgres DDL (001, 003, 005, 006) + migration runners
 scripts/
-├── build_law_snapshot.py             # Build & Ed25519-sign air-gapped snapshot bundles
+├── build_law_snapshot.py             # Build air-gapped snapshot bundles, signed or ready to sign
+├── create_signing_key.py             # Create a password-protected Ed25519 signing key
+├── sign_law_snapshot.py              # Check and sign a finished snapshot bundle
 └── verify_law_snapshot.py            # Fail-closed offline snapshot verifier
 tests/
 └── law_service/                      # Unit, persistence, API, auth, MCP, snapshot & E2E parity tests
@@ -107,3 +109,20 @@ uv run --no-project --python 3.12 --with cryptography --with numpy \
   --snapshot-dir dist/snapshot-2026-12 \
   --public-key dist/keys/authority_public.pem
 ```
+`--generate-keypair-dir` writes a key without a password, so use it for tests only.
+
+**Signing a real release.** The key holder creates a password-protected key once and shares only the public key.
+The release is built for that public key without a signature, and the key holder signs it separately:
+```bash
+# Key holder, once. Asks for a new password and never overwrites a key.
+python scripts/create_signing_key.py --output-dir /Volumes/LAW-KEY-1
+
+# Whoever prepares the release
+python scripts/build_law_snapshot.py --sqlite-db data/national_law_service.sqlite \
+  --output-dir dist/rel-2026-12 --release-id rel-2026-12 --public-key authority_public.pem
+
+# Key holder. Checks every file, shows the release, then asks for the password.
+python scripts/sign_law_snapshot.py --snapshot-dir dist/rel-2026-12 \
+  --private-key /Volumes/LAW-KEY-1/authority_private.pem --public-key authority_public.pem
+```
+Consumers refuse a bundle until it is signed.

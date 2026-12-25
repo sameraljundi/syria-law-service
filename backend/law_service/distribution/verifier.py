@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hmac
+import os
 from pathlib import Path
 from typing import Optional
 
@@ -16,6 +17,8 @@ from law_service.distribution.manifest import (
 )
 from law_service.distribution.signer import (
     compute_signer_key_id,
+    derive_public_key_pem,
+    sign_manifest_bytes,
     verify_manifest_signature,
 )
 from law_service.domain import GENESIS_HASH, AuditChainTamperError, verify_event_chain
@@ -80,6 +83,58 @@ def verify_snapshot_bundle(
     # Step 1: Verify Ed25519 signature BEFORE trusting manifest contents
     verify_manifest_signature(manifest_bytes, signature_b64, pub_pem)
 
+    return _verify_bundle_contents(bundle_dir, manifest_bytes, pub_pem)
+
+
+def verify_unsigned_snapshot_bundle(
+    snapshot_dir: str | Path,
+    *,
+    public_key_pem: bytes | str,
+) -> tuple[ReleaseManifest, bytes]:
+    """Check a finished but unsigned bundle, and return its manifest and the exact bytes to sign.
+
+    Runs every check of `verify_snapshot_bundle` except the signature, and refuses a bundle that
+    already has one or that was built for another key.
+    """
+    bundle_dir = Path(snapshot_dir)
+    manifest_path = bundle_dir / MANIFEST_FILENAME
+    if not manifest_path.is_file():
+        raise SnapshotIntegrityError(f"Missing {MANIFEST_FILENAME} in {bundle_dir}")
+    if (bundle_dir / SIGNATURE_FILENAME).exists():
+        raise SnapshotIntegrityError(f"Snapshot is already signed: {bundle_dir}")
+    manifest_bytes = manifest_path.read_bytes()
+    return _verify_bundle_contents(bundle_dir, manifest_bytes, public_key_pem), manifest_bytes
+
+
+def sign_snapshot_bundle(
+    snapshot_dir: str | Path,
+    *,
+    private_key_pem: bytes | str,
+    private_key_password: Optional[bytes] = None,
+    expected_manifest_bytes: Optional[bytes] = None,
+) -> ReleaseManifest:
+    """Check a finished unsigned bundle, then sign it. Nothing is written if any check fails.
+
+    `expected_manifest_bytes` is the manifest the signer was shown; a bundle changed since is refused.
+    """
+    pub_pem = derive_public_key_pem(private_key_pem, private_key_password)
+    manifest, manifest_bytes = verify_unsigned_snapshot_bundle(
+        snapshot_dir, public_key_pem=pub_pem
+    )
+    if expected_manifest_bytes is not None and manifest_bytes != expected_manifest_bytes:
+        raise SnapshotIntegrityError("Release changed after it was shown")
+    signature_b64 = sign_manifest_bytes(manifest_bytes, private_key_pem, private_key_password)
+
+    sig_path = Path(snapshot_dir) / SIGNATURE_FILENAME
+    tmp_path = sig_path.with_name(sig_path.name + ".tmp")
+    tmp_path.write_text(signature_b64 + "\n", encoding="ascii")
+    os.replace(tmp_path, sig_path)
+    return manifest
+
+
+def _verify_bundle_contents(
+    bundle_dir: Path, manifest_bytes: bytes, pub_pem: bytes | str
+) -> ReleaseManifest:
     # Step 2: Parse manifest and verify signer key ID & canonical form
     manifest = ReleaseManifest.from_json_bytes(manifest_bytes)
     expected_key_id = compute_signer_key_id(pub_pem)
