@@ -258,6 +258,8 @@ class PostgresMirror:
         conn = self._connect()
         try:
             with conn.cursor() as cur:
+                role, database = _select(cur, "SELECT current_user, current_database()")[0]
+                _log.warning("Connected to Postgres database %s as %s", database, role)
                 _refuse_foreign_database(cur)
                 migrated = _is_migrated(cur)
             conn.rollback()

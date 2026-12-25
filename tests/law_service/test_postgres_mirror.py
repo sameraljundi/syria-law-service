@@ -308,3 +308,12 @@ def test_live_postgres_uow_roundtrip_and_rollback(pg_url: str, baseline: Path) -
         uow.rollback()
     with PostgresUnitOfWork(pg_url, read_only=True) as uow:
         assert not uow.laws.get_by_id("LAW-1-2000").suspensions
+
+
+def test_startup_log_names_the_database_and_login_but_not_the_password(
+    pg_url: str, baseline: Path, caplog: pytest.LogCaptureFixture
+) -> None:
+    _start(f"{pg_url} password=not-for-logs", baseline)
+    assert "Connected to Postgres database law_test_" in caplog.text
+    assert " as postgres" in caplog.text
+    assert "not-for-logs" not in caplog.text
