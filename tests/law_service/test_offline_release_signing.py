@@ -56,7 +56,7 @@ def _build_unsigned(source_db: Path, out: Path, pub_pem: bytes) -> Path:
 
 
 def test_create_build_sign_verify_with_scripts(
-    scripts, type_passwords, source_db, tmp_path, capsys
+    scripts, type_passwords, source_db, tmp_path, capsys, monkeypatch
 ) -> None:
     drive = tmp_path / "drive"
     drive.mkdir()
@@ -73,6 +73,13 @@ def test_create_build_sign_verify_with_scripts(
         verify_snapshot_bundle(out, public_key_path=pub)
 
     sign = ["--snapshot-dir", str(out), "--private-key", str(priv), "--public-key", str(pub)]
+    def press_control_c(prompt=""):
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(getpass, "getpass", press_control_c)
+    assert scripts("sign_law_snapshot").main(sign) == 130
+    assert "The release is not signed" in capsys.readouterr().err
+
     type_passwords("wrong password")
     assert scripts("sign_law_snapshot").main(sign) == 1
     assert not (out / SIGNATURE_FILENAME).exists()
