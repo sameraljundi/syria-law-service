@@ -5,7 +5,7 @@ Usage:
   LAW_SERVICE_CENTRAL_API_KEY=... \\
   uv run --no-project --python 3.12 --with httpx \\
     python scripts/push_sqlite_laws_to_http.py \\
-      --base-url https://syrian-legal-ai.onrender.com \\  # syria-law-service public URL
+      --base-url http://localhost:8015 \\
       --sqlite-db data/national_law_service.sqlite
 """
 from __future__ import annotations
