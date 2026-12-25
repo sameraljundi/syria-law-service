@@ -44,8 +44,8 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     src.add_argument("--sqlite-db", help="Source SQLite database path")
     src.add_argument("--postgres-url", help="Source PostgreSQL URL (or POSTGRES_URL env)")
 
-    parser.add_argument("--output-dir", required=True, help="Target snapshot bundle directory")
-    parser.add_argument("--release-id", required=True, help="Immutable release identifier")
+    parser.add_argument("--output-dir", required=True, help="Target snapshot bundle directory; refused if it already holds a release")
+    parser.add_argument("--release-id", required=True, help="Immutable release identifier; refused if already recorded in the source")
     key = parser.add_mutually_exclusive_group(required=False)
     key.add_argument(
         "--private-key",
@@ -83,13 +83,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         priv_pem = pub_pem = password = None
         if args.generate_keypair_dir:
-            key_dir = Path(args.generate_keypair_dir)
-            key_dir.mkdir(parents=True, exist_ok=True)
             priv_pem, new_pub_pem = generate_ed25519_keypair()
-            priv_path = key_dir / "authority_private.pem"
-            pub_path = key_dir / "authority_public.pem"
-            priv_path.write_bytes(priv_pem)
-            pub_path.write_bytes(new_pub_pem)
         elif args.private_key:
             priv_pem, password = read_private_key(args.private_key)
         elif args.public_key:
@@ -123,6 +117,13 @@ def main(argv: list[str] | None = None) -> int:
             max_clearance=ClearanceLevel(args.max_clearance),
             record_release_in_source=bool(args.record_release),
         )
+
+        # Written only now, so a refused build cannot replace the key of an existing release
+        if args.generate_keypair_dir:
+            key_dir = Path(args.generate_keypair_dir)
+            key_dir.mkdir(parents=True, exist_ok=True)
+            (key_dir / "authority_private.pem").write_bytes(priv_pem)
+            (key_dir / "authority_public.pem").write_bytes(new_pub_pem)
 
         summary = {
             "status": "ok",

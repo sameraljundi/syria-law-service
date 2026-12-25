@@ -241,6 +241,9 @@ python scripts/sign_law_snapshot.py --snapshot-dir dist/rel-2026-12 \
 ```
 Consumers refuse a bundle until it is signed.
 
+A build never replaces a release that is already in the output folder, and it refuses a release ID recorded in the
+source database. Only `--record-release` records an ID, so releases built with `--public-key` are not in that list yet.
+
 ---
 
 ## Testing

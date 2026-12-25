@@ -317,3 +317,23 @@ def test_startup_log_names_the_database_and_login_but_not_the_password(
     assert "Connected to Postgres database law_test_" in caplog.text
     assert " as postgres" in caplog.text
     assert "not-for-logs" not in caplog.text
+
+
+def test_recorded_release_id_is_refused(pg_url, baseline: Path, tmp_path: Path) -> None:
+    from law_service.distribution import (
+        SnapshotBuilder,
+        SnapshotIntegrityError,
+        generate_ed25519_keypair,
+    )
+
+    build_mirrored_container(pg_url, baseline, migrations_dir=MIGRATIONS)
+    priv_pem, _ = generate_ed25519_keypair()
+    builder = SnapshotBuilder(lambda: PostgresUnitOfWork(pg_url))
+    builder.build(
+        output_dir=tmp_path / "first",
+        release_id="rel-1",
+        private_key_pem=priv_pem,
+        record_release_in_source=True,
+    )
+    with pytest.raises(SnapshotIntegrityError, match="already used"):
+        builder.build(output_dir=tmp_path / "second", release_id="rel-1", private_key_pem=priv_pem)
