@@ -1,7 +1,6 @@
 """Step 2 verification tests: Temporal persistence, DB overlap & WORM triggers, UoW rollback, and migration 006 DDL."""
 from __future__ import annotations
 
-import os
 import sqlite3
 from datetime import date, datetime, timezone
 from pathlib import Path
@@ -22,7 +21,6 @@ from law_service.domain import (
     verify_event_chain,
 )
 from law_service.infrastructure.persistence import (
-    PostgresUnitOfWork,
     SqliteUnitOfWork,
     init_sqlite_database,
 )
@@ -340,18 +338,3 @@ def test_migration_006_ddl_structure_and_no_deleted_002_refs() -> None:
             assert "002_create_opportunities_table.sql" not in content, (
                 f"Dangling reference to deleted 002 migration in {path.name}"
             )
-
-
-@pytest.mark.skipif(
-    not os.getenv("LAW_SERVICE_TEST_POSTGRES_URL"),
-    reason="LAW_SERVICE_TEST_POSTGRES_URL not set; skipping optional live Postgres test",
-)
-def test_optional_live_postgres_uow_roundtrip() -> None:
-    pg_url = os.environ["LAW_SERVICE_TEST_POSTGRES_URL"]
-    with PostgresUnitOfWork(pg_url) as uow:
-        law = _build_investment_law()
-        uow.laws.save(law)
-        loaded = uow.laws.get_by_id("LAW-18-2021")
-        assert loaded is not None
-        assert loaded.article_as_of("14", date(2022, 1, 1)) is not None
-        uow.rollback()

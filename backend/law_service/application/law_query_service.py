@@ -5,9 +5,11 @@ from datetime import date
 from typing import Callable, Optional, Sequence
 
 from law_service.application.citation_impact_service import CitationImpactService
+from law_service.application.repeal_notice import RepealNoticeBuilder
 from law_service.domain import (
     DEFAULT_PUBLIC_PRINCIPAL,
     GENESIS_HASH,
+    AmbiguousLawNameError,
     ArticleVersion,
     ChangeFeedPage,
     CitationRef,
@@ -24,11 +26,12 @@ from law_service.domain import (
     LawStatus,
     LexicalSearchPort,
     NationalLawPort,
+    RepealNotice,
     UnitOfWorkPort,
     VectorSearchPort,
     verify_event_chain,
 )
-from law_service.infrastructure.retrieval.alias_index import DatabaseAliasResolver
+from law_service.infrastructure.retrieval.alias_index import DatabaseAliasResolver, find_laws
 from law_service.infrastructure.retrieval.fusion import (
     RankedLegItem,
     fuse_candidates_with_hierarchy,
@@ -57,20 +60,34 @@ class LawQueryService(NationalLawPort):
         self._impact_service = CitationImpactService(uow_factory)
 
     @staticmethod
-    def _resolve_law(
-        law_id_or_alias: str,
+    def _resolve_readable_law(
+        law_id_or_name: str,
         repo: LawRepositoryPort,
+        caller: ConsumerPrincipal,
+        *,
+        include_drafts: bool = False,
     ) -> Optional[Law]:
-        law = repo.get_by_id(law_id_or_alias)
-        if law is not None:
-            return law
-        resolved = repo.resolve_alias(law_id_or_alias)
-        if resolved:
-            return repo.get_by_id(resolved)
-        return None
+        """The one law the caller may read under this ID or name; None when there is none."""
+
+        def _can_read(law: Law) -> bool:
+            return ConsumerAccessPolicy.can_read_law(caller, law, include_drafts=include_drafts)
+
+        by_id = repo.get_by_id(law_id_or_name)
+        if by_id is not None:
+            return by_id if _can_read(by_id) else None
+
+        readable = [law for law in find_laws(law_id_or_name, repo) if _can_read(law)]
+        if len(readable) > 1:
+            law_ids = ", ".join(sorted(law.id.value for law in readable))
+            raise AmbiguousLawNameError(
+                f"'{law_id_or_name}' belongs to more than one law: {law_ids}. Use the full ID."
+            )
+        return readable[0] if readable else None
 
     @staticmethod
-    def _build_consolidated_view(law: Law, as_of: date) -> ConsolidatedLawView:
+    def _build_consolidated_view(
+        law: Law, as_of: date, repeal_notice: Optional[RepealNotice]
+    ) -> ConsolidatedLawView:
         st_as_of = law.status_as_of(as_of)
         if st_as_of == LawStatus.DRAFT:
             articles = tuple(law.all_article_versions())
@@ -98,6 +115,7 @@ class LawQueryService(NationalLawPort):
             summary_en=law.summary_en,
             articles=articles,
             version=law.version,
+            repeal_notice=repeal_notice,
         )
 
     def search_laws(
@@ -287,9 +305,16 @@ class LawQueryService(NationalLawPort):
                         )
                     )
 
-        fused = fuse_candidates_with_hierarchy(legs)
+            fused = fuse_candidates_with_hierarchy(legs)[: search_filter.limit]
+            builder = RepealNoticeBuilder(uow, caller)
+            notices: dict[str, Optional[RepealNotice]] = {}
+            for item in fused:
+                if item.law_id not in notices:
+                    law = resolved_articles[(item.law_id, item.article_number, item.article_version)][0]
+                    notices[item.law_id] = builder.for_law(law, as_of)
+
         hits: list[LawSearchHit] = []
-        for item in fused[: search_filter.limit]:
+        for item in fused:
             key = (item.law_id, item.article_number, item.article_version)
             law, art, st_as_of = resolved_articles[key]
             if art is None:
@@ -311,6 +336,7 @@ class LawQueryService(NationalLawPort):
                         score=item.fused_score,
                         match_sources=item.match_sources,
                         implementing_entities=law.implementing_entities,
+                        repeal_notice=notices[item.law_id],
                     )
                 )
             else:
@@ -332,6 +358,7 @@ class LawQueryService(NationalLawPort):
                         score=item.fused_score,
                         match_sources=item.match_sources,
                         implementing_entities=law.implementing_entities,
+                        repeal_notice=notices[item.law_id],
                     )
                 )
         return hits
@@ -347,12 +374,14 @@ class LawQueryService(NationalLawPort):
         allow_drafts = bool(caller.is_write_authority and caller.can_view_drafts)
 
         with self._uow_factory() as uow:
-            law = self._resolve_law(law_id, uow.laws)
+            law = self._resolve_readable_law(
+                law_id, uow.laws, caller, include_drafts=allow_drafts
+            )
             if law is None:
                 return None
-            if not ConsumerAccessPolicy.can_read_law(caller, law, include_drafts=allow_drafts):
-                return None
-            return self._build_consolidated_view(law, as_of)
+            return self._build_consolidated_view(
+                law, as_of, RepealNoticeBuilder(uow, caller).for_law(law, as_of)
+            )
 
     def get_article_as_of(
         self,
@@ -365,10 +394,8 @@ class LawQueryService(NationalLawPort):
         as_of = as_of_date or date.today()
 
         with self._uow_factory() as uow:
-            law = self._resolve_law(law_id, uow.laws)
+            law = self._resolve_readable_law(law_id, uow.laws, caller)
             if law is None:
-                return None
-            if not ConsumerAccessPolicy.can_read_law(caller, law, include_drafts=False):
                 return None
             return law.article_as_of(article_number, as_of)
 
@@ -381,10 +408,10 @@ class LawQueryService(NationalLawPort):
         allow_drafts = bool(caller.is_write_authority and caller.can_view_drafts)
 
         with self._uow_factory() as uow:
-            law = self._resolve_law(law_id, uow.laws)
+            law = self._resolve_readable_law(
+                law_id, uow.laws, caller, include_drafts=allow_drafts
+            )
             if law is None:
-                return None
-            if not ConsumerAccessPolicy.can_read_law(caller, law, include_drafts=allow_drafts):
                 return None
 
             law_events = uow.ledger.get_events_for_law(law.id.value)

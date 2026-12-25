@@ -1,6 +1,7 @@
 """Read-only dashboard query service for catalog exploration, KPIs, and entity monitoring."""
 from __future__ import annotations
 
+import threading
 from collections import Counter
 from datetime import date
 from typing import Callable, Optional
@@ -10,6 +11,7 @@ from law_service.application.dtos import (
     EntityOverview,
     LawCatalogEntry,
 )
+from law_service.application.repeal_notice import RepealNoticeBuilder
 from law_service.domain import (
     DEFAULT_PUBLIC_PRINCIPAL,
     GENESIS_HASH,
@@ -25,7 +27,7 @@ from law_service.domain import (
 )
 
 
-def _to_catalog_entry(law: Law, as_of: date) -> LawCatalogEntry:
+def _to_catalog_entry(law: Law, as_of: date, notices: RepealNoticeBuilder) -> LawCatalogEntry:
     all_versions = law.all_article_versions()
     distinct_articles = len({art.article_number for art in all_versions})
     active_articles = len(law.consolidated_articles_as_of(as_of))
@@ -49,6 +51,7 @@ def _to_catalog_entry(law: Law, as_of: date) -> LawCatalogEntry:
         version=law.version,
         article_count=distinct_articles,
         active_article_count=active_articles,
+        repeal_notice=notices.for_law(law, as_of),
     )
 
 
@@ -66,8 +69,54 @@ def _matches_query(law: Law, q_norm: str) -> bool:
 class DashboardQueryService:
     """Read-only aggregation and catalog queries powering the National Law Dashboard."""
 
-    def __init__(self, uow_factory: Callable[[], UnitOfWorkPort]) -> None:
+    def __init__(
+        self,
+        uow_factory: Callable[[], UnitOfWorkPort],
+        *,
+        cache_laws: bool = False,
+    ) -> None:
+        """`cache_laws` keeps the loaded laws in memory until the audit ledger tip moves."""
         self._uow_factory = uow_factory
+        self._cache_laws = cache_laws
+        self._cache_lock = threading.Lock()
+        self._cached_tip: Optional[tuple[int, str]] = None
+        self._cached_laws: tuple[Law, ...] = ()
+
+    def _load_laws(
+        self,
+        uow: UnitOfWorkPort,
+        *,
+        domain: Optional[str] = None,
+        entity_id: Optional[str] = None,
+        include_drafts: bool = False,
+    ) -> list[Law]:
+        if not self._cache_laws:
+            return uow.laws.list_laws(
+                domain=domain,
+                entity_id=entity_id,
+                include_drafts=include_drafts,
+                limit=100_000,
+                offset=0,
+            )
+
+        # Every lifecycle change appends a ledger event, so an unchanged tip means unchanged laws.
+        # The lock makes simultaneous first requests share one load instead of each doing their own.
+        with self._cache_lock:
+            tip = uow.ledger.get_tip()
+            if self._cached_tip != tip:
+                self._cached_laws = tuple(
+                    uow.laws.list_laws(include_drafts=True, limit=100_000, offset=0)
+                )
+                self._cached_tip = tip
+            laws = self._cached_laws
+
+        return [
+            law
+            for law in laws
+            if (include_drafts or law.status != LawStatus.DRAFT)
+            and (not domain or domain in law.domains)
+            and (not entity_id or entity_id in law.implementing_entities)
+        ]
 
     @staticmethod
     def _allow_drafts(principal: ConsumerPrincipal, include_drafts: bool) -> bool:
@@ -110,12 +159,11 @@ class DashboardQueryService:
         q_norm = q.strip().casefold() if q and q.strip() else None
 
         with self._uow_factory() as uow:
-            raw_laws = uow.laws.list_laws(
+            raw_laws = self._load_laws(
+                uow,
                 domain=norm_domain,
                 entity_id=norm_entity,
                 include_drafts=allow_drafts,
-                limit=100_000,
-                offset=0,
             )
 
         filtered: list[Law] = []
@@ -135,7 +183,9 @@ class DashboardQueryService:
         safe_offset = max(0, int(offset))
         safe_limit = max(1, int(limit))
         page_laws = ordered[safe_offset : safe_offset + safe_limit]
-        entries = [_to_catalog_entry(law, effective_as_of) for law in page_laws]
+        with self._uow_factory() as uow:
+            notices = RepealNoticeBuilder(uow, caller)
+            entries = [_to_catalog_entry(law, effective_as_of, notices) for law in page_laws]
         return (entries, total)
 
     def summary(
@@ -150,10 +200,9 @@ class DashboardQueryService:
         allow_drafts = self._allow_drafts(caller, include_drafts=True)
 
         with self._uow_factory() as uow:
-            raw_laws = uow.laws.list_laws(
+            raw_laws = self._load_laws(
+                uow,
                 include_drafts=allow_drafts,
-                limit=100_000,
-                offset=0,
             )
             visible_laws = [
                 law
@@ -231,11 +280,10 @@ class DashboardQueryService:
         allow_drafts = self._allow_drafts(caller, include_drafts=True)
 
         with self._uow_factory() as uow:
-            raw_laws = uow.laws.list_laws(
+            raw_laws = self._load_laws(
+                uow,
                 entity_id=norm_entity,
                 include_drafts=allow_drafts,
-                limit=100_000,
-                offset=0,
             )
             visible_laws = self._sort_laws(
                 [
@@ -251,13 +299,16 @@ class DashboardQueryService:
                 entity_id=norm_entity,
                 limit=max(1, tip_seq),
             )
+            notices = RepealNoticeBuilder(uow, caller)
+            catalog_entries = tuple(
+                _to_catalog_entry(law, effective_as_of, notices) for law in visible_laws
+            )
 
         visible_events = [ev for ev in raw_events if ev.law_id in visible_ids]
         event_counts: Counter[str] = Counter(ev.event_type.value for ev in visible_events)
         visible_events.sort(key=lambda ev: ev.seq, reverse=True)
         capped_recent = tuple(visible_events[: max(1, int(recent_limit))])
 
-        catalog_entries = tuple(_to_catalog_entry(law, effective_as_of) for law in visible_laws)
         return EntityOverview(
             entity_id=norm_entity,
             as_of_date=effective_as_of,

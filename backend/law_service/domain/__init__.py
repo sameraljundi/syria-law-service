@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from law_service.domain.errors import (
+    AmbiguousLawNameError,
     ArticleNotFoundError,
     AuditChainTamperError,
     GraphCycleError,
@@ -82,11 +83,13 @@ from law_service.domain.value_objects import (
     LawAction,
     LawStatus,
     RelationType,
+    RepealNotice,
     normalize_article_number,
 )
 
 __all__ = [
     "ARTICLE_TRANSITIONS",
+    "AmbiguousLawNameError",
     "ArticleAction",
     "ArticleNotFoundError",
     "ArticleStatus",
@@ -135,6 +138,7 @@ __all__ = [
     "PendingLifecycleEvent",
     "RelationRepositoryPort",
     "RelationType",
+    "RepealNotice",
     "SuspensionWindow",
     "TIER_CLEARANCE_CEILING",
     "TemporalOverlapError",

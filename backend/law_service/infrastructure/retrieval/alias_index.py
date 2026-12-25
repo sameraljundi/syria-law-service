@@ -4,11 +4,14 @@ from __future__ import annotations
 from dataclasses import dataclass
 from typing import Optional
 
-from law_service.domain import LawRepositoryPort
+from law_service.domain import Law, LawRepositoryPort
 from law_service.infrastructure.persistence.mappers import normalize_alias_key
 from law_service.infrastructure.retrieval.citation_parser import (
+    ParsedCitation,
+    as_legislative_decree,
     extract_article_number,
     parse_citations,
+    parse_law_name,
 )
 
 
@@ -18,6 +21,30 @@ class ResolvedExactRef:
 
     law_id: str
     article_number: Optional[str] = None
+
+
+def _find_cited_laws(cited: ParsedCitation, repo: LawRepositoryPort) -> tuple[Law, ...]:
+    # An ID outside the usual pattern is only known by the names registered for it
+    names = (cited.raw_match, f"{cited.number}/{cited.year}") if cited.number else (cited.raw_match,)
+    registered_ids = filter(None, map(repo.resolve_alias, names))
+    laws = map(repo.get_by_id, dict.fromkeys((*cited.law_id_candidates, *registered_ids)))
+    return tuple(
+        law for law in laws if law is not None and law.instrument_type in cited.instrument_types
+    )
+
+
+def find_laws(name: str, repo: LawRepositoryPort) -> tuple[Law, ...]:
+    """Every law that `name` can mean, empty when there is none.
+
+    Registered names are unique in storage, so a number that several laws share is registered for
+    only one of them. Numbers are therefore matched on kind, number and year, not on that entry.
+    """
+    cited = parse_law_name(name)
+    if cited is not None:
+        return _find_cited_laws(cited, repo)
+    registered_id = repo.resolve_alias(name)
+    law = repo.get_by_id(registered_id) if registered_id else None
+    return (law,) if law is not None else ()
 
 
 class DatabaseAliasResolver:
@@ -42,23 +69,16 @@ class DatabaseAliasResolver:
 
         # 1. Structured citations parsed from query
         for parsed in parse_citations(query):
-            matched_id: Optional[str] = None
-            for alias_cand in parsed.alias_candidates:
-                hit = repo.resolve_alias(alias_cand)
-                if hit:
-                    matched_id = hit
-                    break
-            if matched_id is None and parsed.law_id_hint:
-                law = repo.get_by_id(parsed.law_id_hint)
-                if law is not None:
-                    matched_id = law.id.value
-            if matched_id:
-                _add(matched_id, parsed.article_number)
+            laws = _find_cited_laws(parsed, repo)
+            decree = as_legislative_decree(parsed)
+            if not laws and decree is not None:
+                laws = _find_cited_laws(decree, repo)
+            for law in laws:
+                _add(law.id.value, parsed.article_number)
 
         # 2. Full-query exact alias lookup (e.g., "Syrian Investment Law", "قانون الاستثمار الجديد")
-        direct = repo.resolve_alias(query)
-        if direct:
-            _add(direct, extract_article_number(query))
+        for law in find_laws(query, repo):
+            _add(law.id.value, extract_article_number(query))
 
         # 3. Sliding n-gram phrase lookup (2..6 tokens) when query wraps a named alias in a sentence
         if not resolved:
@@ -70,6 +90,9 @@ class DatabaseAliasResolver:
                 for start in range(0, len(tokens) - width + 1):
                     phrase = " ".join(tokens[start : start + width])
                     if len(phrase) < 6:
+                        continue
+                    if parse_law_name(phrase) is not None:
+                        # Step 1 has read every cited number together with its kind
                         continue
                     cid = repo.resolve_alias(phrase)
                     if cid:

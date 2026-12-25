@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse
 
 from law_service import __version__
 from law_service.domain import (
+    AmbiguousLawNameError,
     ArticleNotFoundError,
     AuditChainTamperError,
     GraphCycleError,
@@ -22,6 +23,7 @@ from law_service.domain import (
 )
 from law_service.interfaces.http.dependencies import (
     LawServiceContainer,
+    build_mirrored_container,
     build_postgres_container,
     build_sqlite_container,
 )
@@ -34,6 +36,7 @@ _EXCEPTION_STATUS_MAP: tuple[tuple[type[Exception], int], ...] = (
     (UnauthorizedActionError, 403),
     (LawNotFoundError, 404),
     (ArticleNotFoundError, 404),
+    (AmbiguousLawNameError, 409),
     (InvalidStateTransitionError, 409),
     (NormHierarchyViolationError, 409),
     (TemporalOverlapError, 409),
@@ -45,13 +48,20 @@ _EXCEPTION_STATUS_MAP: tuple[tuple[type[Exception], int], ...] = (
 
 def _build_default_container() -> LawServiceContainer:
     pg_url = (os.getenv("POSTGRES_URL") or "").strip()
-    if pg_url and os.getenv("LAW_SERVICE_STORAGE", "").lower() != "sqlite":
+    storage = os.getenv("LAW_SERVICE_STORAGE", "").strip().lower()
+    db_path = Path(os.getenv("LAW_SERVICE_SQLITE_PATH", "data/national_law_service.sqlite"))
+    if pg_url and storage == "postgres-mirrored":
+        return build_mirrored_container(
+            pg_url,
+            db_path,
+            migrations_dir=os.getenv("LAW_SERVICE_MIGRATIONS_DIR", "migrations"),
+        )
+    if pg_url and storage != "sqlite":
         return build_postgres_container(
             pg_url,
             qdrant_url=os.getenv("QDRANT_URL"),
             embed_base_url=os.getenv("EMBEDDING_BASE_URL") or os.getenv("OLLAMA_BASE_URL"),
         )
-    db_path = Path(os.getenv("LAW_SERVICE_SQLITE_PATH", "data/national_law_service.sqlite"))
     return build_sqlite_container(db_path)
 
 

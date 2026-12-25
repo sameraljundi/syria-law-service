@@ -122,3 +122,28 @@ Three decrees had a misread number or year in their ID. They were corrected in t
 ### Check before a new import is accepted
 
 `scripts/batch_ingest_raw.py` writes `content_review` in its report. It lists the laws whose highest article number is much larger than their article count, and the laws that hold fewer articles or words than in the previous database. A person reads this list before the new version is accepted.
+
+---
+
+## 6. Unconfirmed Repeals (`repeal_notice`)
+
+The corpus import records evidence of repeals but never changes a law's status, because only the Central Legal Authority can confirm a repeal. While a law is recorded as in force on the requested date, `repeal_notice` is set when either of these holds:
+
+- another law in the record is linked as repealing or superseding it, the link is still marked unconfirmed, and it had taken effect by that date (`possible_repealing_law_ids`)
+- the page the law was taken from says it is not in force (`source_says_not_in_force`)
+
+The field appears on law, search, catalog and citation results. A citation that would otherwise be `aligned` keeps that status but returns `needs_legal_review: true`. If the caller may not read a repealing law, the notice still appears without that law's ID. The single-article response (`/v1/laws/{id}/articles/{n}`) does not carry the notice.
+
+---
+
+## 7. Finding a Law by Its Number
+
+A number and year do not identify a law: a law, a legislative decree and a presidential decree can all carry number 48 of 1972. Only the full ID (`LAW-48-1972`) is unique, so consumers should store and cite the ID. When a caller passes a name instead of an ID:
+
+- a name that states its kind (`القانون رقم 48 لعام 1972`, `المرسوم التشريعي رقم 48 لعام 1972`) finds only a law of that kind, and is not found if the record has none
+- a name that fits several laws (`48 لعام 1972`, or `المرسوم رقم 13 لعام 2006` when both kinds of decree exist) is not guessed: the API answers `409` with `error_type: AmbiguousLawNameError` and lists the IDs, the Python SDK raises `AmbiguousLawNameError`, and the MCP tools return the same message as an error
+- search returns every law that a cited number fits. Many legislative decrees are called laws (`القانون المدني رقم 84 لعام 1949`), so a search for a law also returns the legislative decree when the citation includes a name, or when the record has no law with that number
+
+A URL path cannot carry a slash, so over the API `48/1972` is not found; write `48 لعام 1972` or use the ID.
+
+The `law_aliases` table keeps one law per name, so it cannot show that a number is shared. Code that reads a snapshot's SQLite file directly should look numbers up in `laws`, not in `law_aliases`.

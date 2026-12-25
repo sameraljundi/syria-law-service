@@ -7,6 +7,7 @@ from typing import Any, Mapping, Optional, Sequence
 import httpx
 
 from law_service.domain import (
+    AmbiguousLawNameError,
     ArticleStatus,
     ArticleVersion,
     ChangeFeedPage,
@@ -27,6 +28,7 @@ from law_service.domain import (
     LifecycleEventType,
     NationalLawPort,
     RelationType,
+    RepealNotice,
     UnauthorizedActionError,
 )
 from law_service.infrastructure.persistence.mappers import parse_iso_date, parse_iso_datetime
@@ -79,6 +81,15 @@ def _deserialize_event(data: Mapping[str, Any]) -> LifecycleEvent:
     )
 
 
+def _deserialize_notice(data: Optional[Mapping[str, Any]]) -> Optional[RepealNotice]:
+    if not data:
+        return None
+    return RepealNotice(
+        possible_repealing_law_ids=tuple(data.get("possible_repealing_law_ids") or ()),
+        source_says_not_in_force=bool(data.get("source_says_not_in_force")),
+    )
+
+
 def _deserialize_impact(data: Mapping[str, Any]) -> ImpactCheckResult:
     cit_data = data["citation"]
     as_of = parse_iso_date(data["as_of_date"])
@@ -103,6 +114,7 @@ def _deserialize_impact(data: Mapping[str, Any]) -> ImpactCheckResult:
         affecting_law_id=data.get("affecting_law_id"),
         effective_change_date=parse_iso_date(data.get("effective_change_date")),
         detail=str(data.get("detail") or ""),
+        repeal_notice=_deserialize_notice(data.get("repeal_notice")),
     )
 
 
@@ -172,6 +184,8 @@ class HttpNationalLawAdapter(NationalLawPort):
         self._raise_for_auth(resp)
         if resp.status_code == 404:
             return None
+        if resp.status_code == 409:
+            raise AmbiguousLawNameError(str(resp.json().get("detail") or resp.text))
         if resp.status_code == 304 and cached is not None:
             return cached[1]
         resp.raise_for_status()
@@ -225,6 +239,7 @@ class HttpNationalLawAdapter(NationalLawPort):
                     score=float(row["score"]),
                     match_sources=tuple(row.get("match_sources") or ()),
                     implementing_entities=tuple(row.get("implementing_entities") or ()),
+                    repeal_notice=_deserialize_notice(row.get("repeal_notice")),
                 )
             )
         return hits
@@ -266,6 +281,7 @@ class HttpNationalLawAdapter(NationalLawPort):
             summary_en=data.get("summary_en"),
             articles=tuple(_deserialize_article(a) for a in (data.get("articles") or ())),
             version=int(data["version"]),
+            repeal_notice=_deserialize_notice(data.get("repeal_notice")),
         )
 
     def get_article_as_of(

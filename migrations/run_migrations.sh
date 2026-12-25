@@ -24,4 +24,7 @@ psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/005_laws_catalog_extend.sql"
 echo "▶ Migration 006 — national law lifecycle, article versioning & WORM ledger"
 psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/006_national_law_lifecycle.sql"
 
+echo "▶ Migration 007 — alias list on laws"
+psql "$POSTGRES_URL" -v ON_ERROR_STOP=1 -f "$DIR/007_law_aliases_on_laws.sql"
+
 echo "✅ All migrations complete."

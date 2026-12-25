@@ -32,6 +32,7 @@ from law_service.domain import (
     LifecycleEvent,
     LifecycleEventType,
     RelationType,
+    RepealNotice,
 )
 
 
@@ -74,6 +75,22 @@ class ArticleVersionModel(BaseModel):
         )
 
 
+class RepealNoticeModel(BaseModel):
+    """The law is recorded as in force, but it may have been repealed. Not confirmed by the authority."""
+
+    possible_repealing_law_ids: list[str]
+    source_says_not_in_force: bool
+
+    @classmethod
+    def from_domain(cls, notice: Optional[RepealNotice]) -> Optional["RepealNoticeModel"]:
+        if notice is None:
+            return None
+        return cls(
+            possible_repealing_law_ids=list(notice.possible_repealing_law_ids),
+            source_says_not_in_force=notice.source_says_not_in_force,
+        )
+
+
 class LawSearchHitModel(BaseModel):
     law_id: str
     law_number: str
@@ -91,6 +108,7 @@ class LawSearchHitModel(BaseModel):
     score: float
     match_sources: list[str] = Field(default_factory=list)
     implementing_entities: list[str] = Field(default_factory=list)
+    repeal_notice: Optional[RepealNoticeModel] = None
 
     @classmethod
     def from_domain(cls, hit: LawSearchHit) -> "LawSearchHitModel":
@@ -111,6 +129,7 @@ class LawSearchHitModel(BaseModel):
             score=hit.score,
             match_sources=list(hit.match_sources),
             implementing_entities=list(hit.implementing_entities),
+            repeal_notice=RepealNoticeModel.from_domain(hit.repeal_notice),
         )
 
 
@@ -160,6 +179,7 @@ class ConsolidatedLawResponse(BaseModel):
     summary_en: Optional[str] = None
     articles: list[ArticleVersionModel]
     version: int
+    repeal_notice: Optional[RepealNoticeModel] = None
 
     @classmethod
     def from_domain(cls, view: ConsolidatedLawView) -> "ConsolidatedLawResponse":
@@ -184,6 +204,7 @@ class ConsolidatedLawResponse(BaseModel):
             summary_en=view.summary_en,
             articles=[ArticleVersionModel.from_domain(a) for a in view.articles],
             version=view.version,
+            repeal_notice=RepealNoticeModel.from_domain(view.repeal_notice),
         )
 
 
@@ -305,6 +326,7 @@ class ImpactCheckResultModel(BaseModel):
     affecting_law_id: Optional[str] = None
     effective_change_date: Optional[date] = None
     detail: str = ""
+    repeal_notice: Optional[RepealNoticeModel] = None
 
     @classmethod
     def from_domain(cls, res: ImpactCheckResult) -> "ImpactCheckResultModel":
@@ -324,6 +346,7 @@ class ImpactCheckResultModel(BaseModel):
             affecting_law_id=res.affecting_law_id,
             effective_change_date=res.effective_change_date,
             detail=res.detail,
+            repeal_notice=RepealNoticeModel.from_domain(res.repeal_notice),
         )
 
 
