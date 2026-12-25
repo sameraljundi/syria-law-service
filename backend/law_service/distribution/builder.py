@@ -16,6 +16,7 @@ from law_service.distribution.manifest import (
     SNAPSHOT_SCHEMA_VERSION,
     ReleaseManifest,
     SnapshotArtifactEntry,
+    SnapshotIntegrityError,
     stream_file_sha256,
 )
 from law_service.distribution.signer import (
@@ -50,6 +51,20 @@ class BuiltSnapshotBundle:
     manifest: ReleaseManifest
     manifest_sha256: str
     signature_ed25519: Optional[str]
+
+
+def _is_release_recorded(uow: UnitOfWorkPort, release_id: str) -> bool:
+    conn = getattr(uow, "connection", None) or getattr(uow, "_conn", None)
+    if isinstance(conn, sqlite3.Connection):
+        row = conn.execute(
+            "SELECT 1 FROM snapshot_releases WHERE release_id = ?", (release_id,)
+        ).fetchone()
+        return row is not None
+    if conn is not None:
+        with conn.cursor() as cur:
+            cur.execute("SELECT 1 FROM snapshot_releases WHERE release_id = %s", (release_id,))
+            return cur.fetchone() is not None
+    return False
 
 
 class SnapshotBuilder:
@@ -96,19 +111,24 @@ class SnapshotBuilder:
         signer_key_id = compute_signer_key_id(pub_pem)
 
         out_path = Path(output_dir)
-        out_path.mkdir(parents=True, exist_ok=True)
-
         db_target = out_path / LAWS_DB_FILENAME
         npz_target = out_path / EMBEDDINGS_FILENAME
         manifest_target = out_path / MANIFEST_FILENAME
         sig_target = out_path / SIGNATURE_FILENAME
 
+        # A release that was handed out is evidence of what the law said, so it is never replaced
         for existing in (db_target, npz_target, manifest_target, sig_target):
             if existing.exists():
-                existing.unlink()
+                raise SnapshotIntegrityError(
+                    f"{out_path} already holds a release ({existing.name}); use a new folder"
+                )
 
         # 1. Read and cryptographically verify source state before exporting
         with self._source_uow_factory() as src_uow:
+            if _is_release_recorded(src_uow, release_id.strip()):
+                raise SnapshotIntegrityError(
+                    f"Release ID {release_id.strip()!r} was already used; choose a new one"
+                )
             tip_seq, tip_hash = src_uow.ledger.get_tip()
             all_events = (
                 src_uow.ledger.list_events_since(0, limit=max(1, tip_seq))
@@ -135,6 +155,8 @@ class SnapshotBuilder:
                 for rel in graph.all_relations()
                 if rel.source_law_id in published_ids or rel.target_law_id in published_ids
             ]
+
+        out_path.mkdir(parents=True, exist_ok=True)
 
         # 2. Populate standalone `laws.sqlite` and compact via VACUUM
         dst_conn = init_sqlite_database(db_target)
@@ -233,7 +255,7 @@ class SnapshotBuilder:
             if isinstance(conn, sqlite3.Connection):
                 conn.execute(
                     """
-                    INSERT OR REPLACE INTO snapshot_releases (
+                    INSERT INTO snapshot_releases (
                         release_id, schema_version, ledger_tip_seq, ledger_tip_hash,
                         manifest_sha256, signature_ed25519, signer_key_id, created_at
                     ) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
@@ -257,9 +279,6 @@ class SnapshotBuilder:
                             release_id, schema_version, ledger_tip_seq, ledger_tip_hash,
                             manifest_sha256, signature_ed25519, signer_key_id, created_at
                         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
-                        ON CONFLICT (release_id) DO UPDATE SET
-                            manifest_sha256 = EXCLUDED.manifest_sha256,
-                            signature_ed25519 = EXCLUDED.signature_ed25519
                         """,
                         (
                             manifest.release_id,
