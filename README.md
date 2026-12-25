@@ -241,6 +241,13 @@ python scripts/sign_law_snapshot.py --snapshot-dir dist/rel-2026-12 \
 ```
 Consumers refuse a bundle until it is signed.
 
+On a Mac, `scripts/law_signing.command` does the key holder's steps in one file. It runs from a separate checkout of
+`main`, expects two encrypted drives named `LAW-KEY-1` and `LAW-KEY-2`, and finds releases in this folder's `dist/`:
+```bash
+git fetch origin main && git worktree add --detach ~/law-signing origin/main
+~/law-signing/scripts/law_signing.command
+```
+
 A build never replaces a release that is already in the output folder, and it refuses a release ID recorded in the
 source database. Only `--record-release` records an ID, so releases built with `--public-key` are not in that list yet.
 
@@ -337,6 +344,7 @@ scripts/
 ├── build_law_snapshot.py
 ├── create_signing_key.py
 ├── sign_law_snapshot.py
+├── law_signing.command
 └── verify_law_snapshot.py
 tests/law_service/
 docker-compose.law.yml
