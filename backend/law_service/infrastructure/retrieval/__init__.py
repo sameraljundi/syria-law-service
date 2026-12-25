@@ -4,11 +4,13 @@ from __future__ import annotations
 from law_service.infrastructure.retrieval.alias_index import (
     DatabaseAliasResolver,
     ResolvedExactRef,
+    find_laws,
 )
 from law_service.infrastructure.retrieval.citation_parser import (
     ParsedCitation,
     extract_article_number,
     parse_citations,
+    parse_law_name,
 )
 from law_service.infrastructure.retrieval.embedder_adapter import (
     DeterministicHashEmbedder,
@@ -56,7 +58,9 @@ __all__ = [
     "VectorMetadataEntry",
     "build_safe_fts5_match_expr",
     "extract_article_number",
+    "find_laws",
     "fuse_candidates_with_hierarchy",
     "hierarchy_multiplier",
     "parse_citations",
+    "parse_law_name",
 ]

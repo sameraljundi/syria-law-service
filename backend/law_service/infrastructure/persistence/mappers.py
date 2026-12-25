@@ -58,6 +58,41 @@ _LEGACY_INSTRUMENT_MAP: dict[str, InstrumentType] = {
     "regulation": InstrumentType.NATIONAL_REGULATION,
 }
 
+_DECREE_NAMES = ("Decree {num}/{yr}", "مرسوم {num}/{yr}", "مرسوم رقم {num} لعام {yr}")
+
+# Names each kind of instrument answers to. A kind must not register another kind's names.
+_NUMBERED_NAMES: dict[InstrumentType, tuple[str, ...]] = {
+    InstrumentType.PARLIAMENTARY_LAW: (
+        "Law {num}/{yr}",
+        "Law {num} of {yr}",
+        "قانون {num}/{yr}",
+        "قانون {num} لعام {yr}",
+        "قانون رقم {num} لعام {yr}",
+        "القانون رقم {num} لعام {yr}",
+    ),
+    InstrumentType.LEGISLATIVE_DECREE: (
+        *_DECREE_NAMES,
+        "Legislative Decree {num}/{yr}",
+        "مرسوم تشريعي {num}/{yr}",
+        "المرسوم التشريعي رقم {num} لعام {yr}",
+    ),
+    InstrumentType.PRESIDENTIAL_DECREE: (
+        *_DECREE_NAMES,
+        "Presidential Decree {num}/{yr}",
+        "مرسوم رئاسي {num}/{yr}",
+        "المرسوم الرئاسي رقم {num} لعام {yr}",
+    ),
+    InstrumentType.CABINET_RESOLUTION: (
+        "Cabinet Resolution {num}/{yr}",
+        "قرار مجلس الوزراء رقم {num} لعام {yr}",
+    ),
+    InstrumentType.NATIONAL_REGULATION: (
+        "Decision {num}/{yr}",
+        "قرار رقم {num} لعام {yr}",
+        "القرار رقم {num} لعام {yr}",
+    ),
+}
+
 
 def normalize_alias_key(text: str) -> str:
     """Normalize Arabic/English legal aliases and numbers for O(1) DB index lookup."""
@@ -86,31 +121,10 @@ def build_aliases_for_law(law: Law) -> dict[str, str]:
         if m:
             num, yr = m.group(1), m.group(2)
             candidates.append(f"{num}/{yr}")
-            if law.instrument_type in (
-                InstrumentType.LEGISLATIVE_DECREE,
-                InstrumentType.PRESIDENTIAL_DECREE,
-            ):
-                candidates.extend(
-                    [
-                        f"Decree {num}/{yr}",
-                        f"Legislative Decree {num}/{yr}",
-                        f"مرسوم {num}/{yr}",
-                        f"مرسوم تشريعي {num}/{yr}",
-                        f"مرسوم رقم {num} لعام {yr}",
-                        f"المرسوم التشريعي رقم {num} لعام {yr}",
-                    ]
-                )
-            else:
-                candidates.extend(
-                    [
-                        f"Law {num}/{yr}",
-                        f"Law {num} of {yr}",
-                        f"قانون {num}/{yr}",
-                        f"قانون {num} لعام {yr}",
-                        f"قانون رقم {num} لعام {yr}",
-                        f"القانون رقم {num} لعام {yr}",
-                    ]
-                )
+            candidates.extend(
+                name.format(num=num, yr=yr)
+                for name in _NUMBERED_NAMES.get(law.instrument_type, ())
+            )
             break
 
     out: dict[str, str] = {}
