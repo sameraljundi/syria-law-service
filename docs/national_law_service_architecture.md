@@ -137,6 +137,7 @@ An installation refuses a release whose `ledger_tip_seq` is lower than that of t
 
 - `record_change` means that the record was corrected. It is not a legal act: an article keeps version 1, and the law keeps its status. The import uses the existing event types because older readers refuse a log with a type they do not know.
 - The log holds the hash of a replaced text, not the text. The text is in the earlier release and in the `.bak` file.
+- Keep every signed release that was handed out, and never use a `release_id` twice. A corrected article keeps version 1, so only the earlier release proves which wording someone saw.
 - An import that reads the same laws again adds nothing and leaves the database as it is.
 - A law that a person entered or changed is never overwritten, and a law that a kept link names is never withdrawn. The report lists such a law under `history.held_back` when the import reads it differently. A link that a person made always stays.
 - A new link that would make a circle with the kept links is left out and listed under `history.links_left_out`.
