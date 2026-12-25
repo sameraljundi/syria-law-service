@@ -153,7 +153,7 @@ uv run --no-project --python 3.12 --with-requirements backend/law_service/requir
     --sqlite-db data/national_law_service.sqlite
 ```
 
-The rebuild writes a temp DB, verifies Decree 107 and related checks, then replaces `data/national_law_service.sqlite`. The previous DB is kept as a timestamped local gitignored `.bak`. Demo ids are not written into the canonical file. Optional `--limit N`, `--postgres-url …`, `--report …`, `--no-replace`.
+The rebuild writes a temp DB, verifies Decree 107 and related checks, then replaces `data/national_law_service.sqlite`. The previous DB is kept as a timestamped local gitignored `.bak`. If a database is already there, the new version keeps its event log and adds one event for each law that changed, so installations accept the next release as an update. Demo ids are not written into the canonical file. Optional `--limit N` (with `--no-replace` if a database exists), `--postgres-url …`, `--report …`, `--no-replace`.
 
 Read `content_review` in the report before you accept a new version. It lists laws with missing article numbers and laws that hold fewer articles or words than before.
 

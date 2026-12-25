@@ -123,6 +123,28 @@ Three decrees had a misread number or year in their ID. They were corrected in t
 
 `scripts/batch_ingest_raw.py` writes `content_review` in its report. It lists the laws whose highest article number is much larger than their article count, and the laws that hold fewer articles or words than in the previous database. A person reads this list before the new version is accepted.
 
+### A new import continues the event log
+
+An installation refuses a release whose `ledger_tip_seq` is lower than that of the release it has loaded. The import reads all sources again, so it must not start a new log: after two duplicate laws are merged, a new log would be shorter than the old one.
+
+`scripts/batch_ingest_raw.py` therefore starts from the database named by `--sqlite-db`. It keeps every event in it unchanged and adds one event for each law that it reads differently:
+
+| Change | `event_type` | `metadata` |
+|---|---|---|
+| New law | `law_created` | empty |
+| Corrected record | `law_created`, with `from_status` set | `record_change: corrected`, the changed fields and links, and the hash of each changed article before and after |
+| Withdrawn record, such as a duplicate or a misread ID | `law_cancelled` | `record_change: withdrawn`, and `replaced_by` when another ID took its place |
+
+- `record_change` means that the record was corrected. It is not a legal act: an article keeps version 1, and the law keeps its status. The import uses the existing event types because older readers refuse a log with a type they do not know.
+- The log holds the hash of a replaced text, not the text. The text is in the earlier release and in the `.bak` file.
+- An import that reads the same laws again adds nothing and leaves the database as it is.
+- A law that a person entered or changed is never overwritten, and a law that a kept link names is never withdrawn. The report lists such a law under `history.held_back` when the import reads it differently. A link that a person made always stays.
+- A new link that would make a circle with the kept links is left out and listed under `history.links_left_out`.
+- The lookup table of names is rebuilt from the laws each time. It adds no event.
+- If someone changes the database while the import runs, the import stops and does not replace it.
+- Always start from the version of the last release. Two versions that both start from the same older one have different logs, and an installation that loaded the first can refuse the second.
+- `--limit` cannot replace an existing database, and `--postgres-url` accepts only a database without events.
+
 ---
 
 ## 6. Unconfirmed Repeals (`repeal_notice`)

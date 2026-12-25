@@ -47,6 +47,7 @@ from law_service.ingest.extract import (
     require_pdftotext,
     require_pypdf,
 )
+from law_service.ingest.history import HistoryUpdate, continue_history
 from law_service.ingest.html_source import (
     HTML_TEXT_MARKER,
     HtmlPages,
@@ -104,8 +105,9 @@ DEMO_LAW_IDS = frozenset(
     }
 )
 
+IMPORT_ACTOR_ID = "batch-ingestor"
 _CENTRAL = ConsumerPrincipal(
-    consumer_id="batch-ingestor",
+    consumer_id=IMPORT_ACTOR_ID,
     tier=ConsumerTier.CENTRAL_AUTHORITY,
     clearance=ClearanceLevel.SOVEREIGN_AUTHORITY,
     can_view_drafts=True,
@@ -165,6 +167,7 @@ class IngestReport:
     status_changes: list[dict[str, str]] = field(default_factory=list)
     verification: dict[str, Any] = field(default_factory=dict)
     content_review: dict[str, Any] = field(default_factory=dict)
+    history: dict[str, Any] = field(default_factory=dict)
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
@@ -1072,10 +1075,94 @@ def _replacement_blockers(report: IngestReport, *, accept_losses: bool) -> list[
     blockers: list[str] = []
     if report.prepare_errors:
         blockers.append(f"{len(report.prepare_errors)} source files could not be read")
+    if report.enact_errors:
+        blockers.append(f"{len(report.enact_errors)} laws could not be saved")
     lost = severe_losses(report.content_review.get("smaller_than_before", []))
     if lost and not accept_losses:
         blockers.append(f"laws that are gone or lost most of their text: {', '.join(lost)}")
     return blockers
+
+
+def _write_report(report: IngestReport, report_path: Path) -> None:
+    report_path.parent.mkdir(parents=True, exist_ok=True)
+    report_path.write_text(json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+
+
+def _refuse_postgres_with_a_log(uow_factory: Callable[[], Any]) -> None:
+    with uow_factory() as uow:
+        tip_seq, _ = uow.ledger.get_tip()
+    if tip_seq:
+        raise RuntimeError(
+            f"The Postgres database already holds {tip_seq} events. The import can only fill an empty one."
+        )
+
+
+class _ChangeWatch:
+    """Notices any change that is made to the accepted database while the import runs."""
+
+    def __init__(self, db_path: Path) -> None:
+        self._db_path = db_path
+        self._conn = (
+            sqlite3.connect(f"{db_path.resolve().as_uri()}?mode=ro", uri=True) if db_path.exists() else None
+        )
+        self._version = self._data_version()
+
+    def _data_version(self) -> Optional[int]:
+        """SQLite changes this number when another connection commits."""
+        return self._conn.execute("PRAGMA data_version").fetchone()[0] if self._conn else None
+
+    def has_seen_a_change(self) -> bool:
+        if self._conn is None:
+            return self._db_path.exists()
+        return self._data_version() != self._version
+
+    def close(self) -> None:
+        if self._conn is not None:
+            self._conn.close()
+
+
+def _build_next_version(
+    prepared: list[PreparedLaw], *, base_db: Path, next_db: Path, limit: int, report: IngestReport
+) -> HistoryUpdate:
+    """Write `next_db`. If `base_db` exists, the new version keeps its event log and adds to it."""
+    rebuilt_db = base_db.with_suffix(".reread.sqlite")
+    rebuilt_db.unlink(missing_ok=True)
+    init_sqlite_database(rebuilt_db).close()
+    uow_factory = _uow_factory_for(rebuilt_db, "")
+    enact_prepared_laws(prepared, uow_factory=uow_factory, report=report)
+    write_amendment_links(prepared, uow_factory=uow_factory, report=report)
+    first = HistoryUpdate(base_tip_seq=0, tip_seq=report.ingested, added=tuple(p.law_id for p in prepared))
+    if limit > 0:
+        report.verification = {"ok": True, "limited": True, "law_count": report.ingested}
+        rebuilt_db.replace(next_db)
+        return first
+
+    report.verification = verify_canonical_db(rebuilt_db)
+    if base_db.exists():
+        update = continue_history(
+            base_db=base_db,
+            rebuilt_db=rebuilt_db,
+            target_db=next_db,
+            actor_id=IMPORT_ACTOR_ID,
+            occurred_at=_utc_now(),
+        )
+        rebuilt_db.unlink()
+    else:
+        rebuilt_db.replace(next_db)
+        update = first
+    report.history = asdict(update)
+    report.content_review = review_corpus(next_db, base_db)
+    return update
+
+
+def _replace_database(current: Path, new: Path, watch: _ChangeWatch) -> None:
+    current.parent.mkdir(parents=True, exist_ok=True)
+    if watch.has_seen_a_change():
+        raise RuntimeError(f"{current} was changed during the import, so it was not replaced. Run it again")
+    if current.exists():
+        stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
+        shutil.copy2(current, current.with_name(f"{current.stem}.pre_reimport.{stamp}.bak"))
+    new.replace(current)
 
 
 def rebuild_canonical_corpus(
@@ -1093,6 +1180,10 @@ def rebuild_canonical_corpus(
     report = IngestReport(started_at=_utc_now().isoformat(), sqlite_db=str(sqlite_db))
     require_pdftotext()
     require_pypdf()
+    if limit > 0 and replace_canonical and not postgres_url and sqlite_db.exists():
+        raise ValueError("An import with a limit cannot replace a database, because it reads only some laws")
+    if postgres_url:
+        _refuse_postgres_with_a_log(_uow_factory_for(None, postgres_url))
 
     prepared = prepare_corpus(
         laws_dir=laws_dir,
@@ -1107,44 +1198,48 @@ def rebuild_canonical_corpus(
         enact_prepared_laws(prepared, uow_factory=uow_factory, report=report)
         write_amendment_links(prepared, uow_factory=uow_factory, report=report)
         report.finished_at = _utc_now().isoformat()
-        report_path.parent.mkdir(parents=True, exist_ok=True)
-        report_path.write_text(json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+        _write_report(report, report_path)
         return report
 
-    tmp_db = sqlite_db.with_suffix(".rebuild.sqlite")
-    if tmp_db.exists():
-        tmp_db.unlink()
-    init_sqlite_database(tmp_db).close()
-    uow_factory = _uow_factory_for(tmp_db, "")
-    enact_prepared_laws(prepared, uow_factory=uow_factory, report=report)
-    write_amendment_links(prepared, uow_factory=uow_factory, report=report)
+    watch = _ChangeWatch(sqlite_db)
+    try:
+        return _import_into_sqlite(
+            prepared, sqlite_db, watch, report, report_path,
+            limit=limit, replace_canonical=replace_canonical, accept_losses=accept_losses,
+        )
+    finally:
+        watch.close()
 
-    if limit <= 0:
-        report.verification = verify_canonical_db(tmp_db)
-        report.content_review = review_corpus(tmp_db, sqlite_db)
-    else:
-        report.verification = {"ok": True, "limited": True, "law_count": report.ingested}
 
+def _import_into_sqlite(
+    prepared: list[PreparedLaw],
+    sqlite_db: Path,
+    watch: _ChangeWatch,
+    report: IngestReport,
+    report_path: Path,
+    *,
+    limit: int,
+    replace_canonical: bool,
+    accept_losses: bool,
+) -> IngestReport:
+    next_db = sqlite_db.with_suffix(".rebuild.sqlite")
+    update = _build_next_version(prepared, base_db=sqlite_db, next_db=next_db, limit=limit, report=report)
     report.finished_at = _utc_now().isoformat()
-    report_path.parent.mkdir(parents=True, exist_ok=True)
-    report_path.write_text(json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    _write_report(report, report_path)
+    if not replace_canonical:
+        return report
 
-    if replace_canonical:
-        if limit <= 0 and not report.verification.get("ok"):
-            raise RuntimeError(
-                f"Rebuild verification failed; canonical DB left unchanged. See {report_path}"
-            )
-        blockers = _replacement_blockers(report, accept_losses=accept_losses)
-        if limit <= 0 and blockers:
-            raise RuntimeError(
-                f"Canonical DB left unchanged: {'; '.join(blockers)}. See {report_path}"
-            )
-        sqlite_db.parent.mkdir(parents=True, exist_ok=True)
-        if sqlite_db.exists():
-            stamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
-            backup = sqlite_db.with_name(f"{sqlite_db.stem}.pre_reimport.{stamp}.bak")
-            shutil.copy2(sqlite_db, backup)
-        tmp_db.replace(sqlite_db)
-        report.sqlite_db = str(sqlite_db)
-        report_path.write_text(json.dumps(report.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
+    if limit <= 0 and not report.verification.get("ok"):
+        raise RuntimeError(
+            f"Rebuild verification failed; canonical DB left unchanged. See {report_path}"
+        )
+    blockers = _replacement_blockers(report, accept_losses=accept_losses)
+    if limit <= 0 and blockers:
+        raise RuntimeError(
+            f"Canonical DB left unchanged: {'; '.join(blockers)}. See {report_path}"
+        )
+    if not update.has_changes:
+        next_db.unlink()  # The import read what the database already holds
+        return report
+    _replace_database(sqlite_db, next_db, watch)
     return report

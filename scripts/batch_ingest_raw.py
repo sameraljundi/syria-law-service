@@ -2,7 +2,9 @@
 """Rebuild the national law corpus from local parliament PDFs and Marsoum text.
 
 Requires system `pdftotext` (poppler). Writes a temp SQLite file, verifies it,
-then replaces `data/national_law_service.sqlite`. Demo fixtures stay in
+then replaces `data/national_law_service.sqlite`. If that file exists, the new
+version keeps its event log and adds one event for each law that changed, so
+installations accept the next release as an update. Demo fixtures stay in
 `data/demo_law_service.sqlite`.
 
 Usage:
@@ -25,6 +27,24 @@ from law_service.ingest.extract import MissingPdfToTextError, MissingPypdfError 
 from law_service.ingest.pipeline import rebuild_canonical_corpus  # noqa: E402
 
 _LOSSES_SHOWN = 20
+
+
+def _print_history(history: dict[str, Any]) -> None:
+    """Tell the operator what this version adds to the event log."""
+    if not history:
+        return
+    print(f"Event log: {history['base_tip_seq']} -> {history['tip_seq']} events", file=sys.stderr)
+    for name in ("added", "corrected", "withdrawn"):
+        print(f"  laws {name}: {len(history[name])}", file=sys.stderr)
+    if history["names_changed"]:
+        print("  the lookup table of names was rebuilt", file=sys.stderr)
+    notes = {
+        "held_back": "Left as they are, because they rest on a person's change",
+        "links_left_out": "Links left out, because they would make a circle",
+    }
+    for name, note in notes.items():
+        if history[name]:
+            print(f"  {note}: {', '.join(history[name])}", file=sys.stderr)
 
 
 def _print_content_review(review: dict[str, Any]) -> None:
@@ -102,6 +122,7 @@ def main(argv: list[str] | None = None) -> int:
         return 1
 
     print(json.dumps(report.to_dict(), ensure_ascii=False, indent=2))
+    _print_history(report.history)
     _print_content_review(report.content_review)
     if report.enact_errors:
         return 1

@@ -157,7 +157,7 @@ export async function render(container, params) {
     columns: [
       { key: "seq", label: t("entities.col.seq"), sortable: true },
       { key: "effective_date", label: t("entities.col.effective"), sortable: true },
-      { key: "event_type", label: t("entities.col.event"), render: (ev) => eventBadge(ev.event_type) },
+      { key: "event_type", label: t("entities.col.event"), render: (ev) => eventBadge(ev) },
       {
         key: "law_id",
         label: t("entities.col.law"),
