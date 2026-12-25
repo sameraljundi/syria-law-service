@@ -177,14 +177,14 @@ uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
 
 ### 3. Push local SQLite → another HTTP instance
 
-The live site gets its laws as described in section 4. An instance that starts empty can be seeded via the admin API:
+Do not use this for the live site, which gets its laws as described in section 4. An instance that starts empty can be seeded via the admin API:
 
 ```bash
 export LAW_SERVICE_CENTRAL_API_KEY=nls_central_...   # must match the remote service
 
 uv run --no-project --python 3.12 --with httpx \
   python scripts/push_sqlite_laws_to_http.py \
-    --base-url https://syrian-legal-ai.onrender.com \  # Render public URL for syria-law-service
+    --base-url http://localhost:8015 \
     --sqlite-db data/national_law_service.sqlite \
     --batch-style-only \
     --sleep-ms 200
@@ -223,6 +223,23 @@ uv run --no-project --python 3.12 --with cryptography --with numpy \
     --snapshot-dir dist/snapshot-2026-12 \
     --public-key dist/keys/authority_public.pem
 ```
+`--generate-keypair-dir` writes a key without a password, so use it for tests only.
+
+**Signing a real release.** The key holder creates a password-protected key once and shares only the public key.
+The release is built for that public key without a signature, and the key holder signs it separately:
+```bash
+# Key holder, once. Asks for a new password and never overwrites a key.
+python scripts/create_signing_key.py --output-dir /Volumes/LAW-KEY-1
+
+# Whoever prepares the release
+python scripts/build_law_snapshot.py --sqlite-db data/national_law_service.sqlite \
+  --output-dir dist/rel-2026-12 --release-id rel-2026-12 --public-key authority_public.pem
+
+# Key holder. Checks every file, shows the release, then asks for the password.
+python scripts/sign_law_snapshot.py --snapshot-dir dist/rel-2026-12 \
+  --private-key /Volumes/LAW-KEY-1/authority_private.pem --public-key authority_public.pem
+```
+Consumers refuse a bundle until it is signed.
 
 ---
 
@@ -257,7 +274,6 @@ docker build -f backend/Dockerfile.law-service -t syria-law-service:latest .
 docker run --rm -p 8015:8015 \
   -e LAW_SERVICE_CENTRAL_API_KEY=... \
   -e LAW_SERVICE_GOV_ECONOMY_API_KEY=... \
-  -e LAW_SERVICE_STORAGE=sqlite \
   syria-law-service:latest
 ```
 
@@ -275,24 +291,21 @@ Public URL: https://syrian-legal-ai.onrender.com/ (Render subdomain; rename in D
 |----------|------|
 | `LAW_SERVICE_CENTRAL_API_KEY` | Write plane (`POST /v1/admin/laws`) |
 | `LAW_SERVICE_GOV_ECONOMY_API_KEY` | Gov read consumer |
-| `LAW_SERVICE_STORAGE` | `sqlite` (default local/file) or use `POSTGRES_URL` |
+| `POSTGRES_URL` | Keeps changes made through the admin API (see section 4 above) |
 | `LAW_SERVICE_DEMO_MODE` | `1` to expose demo identity picker |
 | `LAW_SERVICE_DASHBOARD` | `0` to disable dashboard |
 
-Optional: `LAW_SERVICE_GOV_FINANCE_API_KEY`, `LAW_SERVICE_SEMI_GOV_API_KEY`, `LAW_SERVICE_PRIVATE_API_KEY`, `POSTGRES_URL`, `QDRANT_URL`.
+Optional: `LAW_SERVICE_GOV_FINANCE_API_KEY`, `LAW_SERVICE_SEMI_GOV_API_KEY`, `LAW_SERVICE_PRIVATE_API_KEY`.
 
-**Important (free / ephemeral disk):**
+Leave `LAW_SERVICE_STORAGE` unset. The image sets it to `postgres-mirrored`; with `sqlite`, changes made through the admin API are lost at the next restart.
 
-- `data/*.sqlite` is **gitignored** — deploys never include your corpus.
-- Render free filesystem is **ephemeral** — redeploy or spin-down wipes SQLite.
-- After every fresh boot, re-seed with `scripts/push_sqlite_laws_to_http.py` (or attach a **persistent disk** / managed **Postgres** and point `POSTGRES_URL` at it).
+**Where the laws are:** the image carries the published laws from `data/published/`, so nothing has to be pushed after a restart. Render's own disk is wiped at every restart, so changes are kept only in Postgres.
 
 **Deploy flow:**
 
 1. Push to `main` (auto-deploy is enabled on the live service).
 2. Wait for deploy live / `GET /health` → `{"status":"ok"}`.
-3. Run remote ingest push with the same central API key as the service env.
-4. Open `/dashboard/` or `/dashboard/ar/`.
+3. Open `/dashboard/` or `/dashboard/ar/`.
 
 ### Compose production-like
 
@@ -319,6 +332,8 @@ scripts/
 ├── fetch_jard_updates.py
 ├── push_sqlite_laws_to_http.py
 ├── build_law_snapshot.py
+├── create_signing_key.py
+├── sign_law_snapshot.py
 └── verify_law_snapshot.py
 tests/law_service/
 docker-compose.law.yml

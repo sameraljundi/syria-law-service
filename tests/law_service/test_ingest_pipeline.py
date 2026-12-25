@@ -907,6 +907,7 @@ def test_download_stub_is_marked_missing_body() -> None:
     assert _is_missing_body(body)
 
 
+@pytest.mark.skipif(not LINK_ONLY_PDF.is_file(), reason="local link-only PDF is not present")
 def test_live_link_only_law_is_marked_missing_body() -> None:
     from law_service.ingest.pipeline import prepare_source
 

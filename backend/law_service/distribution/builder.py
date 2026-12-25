@@ -49,11 +49,11 @@ class BuiltSnapshotBundle:
     output_dir: Path
     manifest: ReleaseManifest
     manifest_sha256: str
-    signature_ed25519: str
+    signature_ed25519: Optional[str]
 
 
 class SnapshotBuilder:
-    """Exports a verified, read-only, Ed25519-signed air-gapped bundle from any `UnitOfWorkPort`."""
+    """Exports a verified, read-only air-gapped bundle from any `UnitOfWorkPort`, signed or ready to sign."""
 
     def __init__(
         self,
@@ -71,11 +71,30 @@ class SnapshotBuilder:
         *,
         output_dir: str | Path,
         release_id: str,
-        private_key_pem: bytes | str,
+        private_key_pem: Optional[bytes | str] = None,
+        private_key_password: Optional[bytes] = None,
+        public_key_pem: Optional[bytes | str] = None,
         max_clearance: ClearanceLevel = ClearanceLevel.GOV_INTERNAL,
         generated_at: Optional[datetime] = None,
         record_release_in_source: bool = False,
     ) -> BuiltSnapshotBundle:
+        """Build a bundle, signed with `private_key_pem`, or unsigned for the holder of `public_key_pem`.
+
+        An unsigned bundle has no signature file and is refused by every consumer until
+        `sign_snapshot_bundle` has signed it.
+        """
+        if (private_key_pem is None) == (public_key_pem is None):
+            raise ValueError("Supply exactly one of private_key_pem or public_key_pem")
+        if private_key_pem is None and record_release_in_source:
+            raise ValueError("Cannot record an unsigned release in the source database")
+        # Resolve the key first, so a wrong key or password leaves an existing bundle untouched
+        pub_pem = (
+            derive_public_key_pem(private_key_pem, private_key_password)
+            if private_key_pem is not None
+            else public_key_pem
+        )
+        signer_key_id = compute_signer_key_id(pub_pem)
+
         out_path = Path(output_dir)
         out_path.mkdir(parents=True, exist_ok=True)
 
@@ -152,12 +171,10 @@ class SnapshotBuilder:
             vectors.index_law(law, self._embedder)
         vectors.save_npz(npz_target)
 
-        # 4. Compute streaming SHA-256 digests and sign canonical `ReleaseManifest`
+        # 4. Compute streaming SHA-256 digests, write canonical `ReleaseManifest` and sign it if a key was given
         db_sha, db_size = stream_file_sha256(db_target)
         npz_sha, npz_size = stream_file_sha256(npz_target)
 
-        pub_pem = derive_public_key_pem(private_key_pem)
-        signer_key_id = compute_signer_key_id(pub_pem)
         ts = (generated_at or datetime.now(timezone.utc)).astimezone(timezone.utc).isoformat()
 
         manifest = ReleaseManifest(
@@ -185,11 +202,15 @@ class SnapshotBuilder:
         )
 
         manifest_bytes = manifest.canonical_bytes()
-        signature_b64 = sign_manifest_bytes(manifest_bytes, private_key_pem)
         manifest_digest = manifest.manifest_sha256()
 
         manifest_target.write_bytes(manifest_bytes)
-        sig_target.write_text(signature_b64 + "\n", encoding="ascii")
+        signature_b64 = None
+        if private_key_pem is not None:
+            signature_b64 = sign_manifest_bytes(
+                manifest_bytes, private_key_pem, private_key_password
+            )
+            sig_target.write_text(signature_b64 + "\n", encoding="ascii")
 
         if record_release_in_source:
             self._record_release_metadata(manifest, manifest_digest, signature_b64)

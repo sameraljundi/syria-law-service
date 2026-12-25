@@ -175,16 +175,16 @@ uv run --no-project --python 3.12 --with numpy --with pydantic --with pyyaml \
     --approve data/pending_review/jard/presidential-decree-248-2026.json
 ```
 
-### 3. دفع SQLite المحلي → واجهة HTTP حية (مثل Render)
+### 3. دفع SQLite المحلي → نسخة HTTP أخرى
 
-لأن المستودع لا يشحن قاعدة البيانات، تبدأ السحابة فارغة. ازرع عبر واجهة الإدارة:
+لا تستخدم هذه الخطوة مع الموقع الحي، فهو يحصل على قوانينه كما هو موضح في [القسم 4 من README](README.md#4-update-the-laws-on-the-live-site). أما النسخة التي تبدأ فارغة فيمكن ملؤها عبر واجهة الإدارة:
 
 ```bash
 export LAW_SERVICE_CENTRAL_API_KEY=nls_central_...   # يجب أن يطابق الخدمة البعيدة
 
 uv run --no-project --python 3.12 --with httpx \
   python scripts/push_sqlite_laws_to_http.py \
-    --base-url https://syrian-legal-ai.onrender.com \  # عنوان Render العام لخدمة syria-law-service
+    --base-url http://localhost:8015 \
     --sqlite-db data/national_law_service.sqlite \
     --batch-style-only \
     --sleep-ms 200
@@ -241,7 +241,6 @@ docker build -f backend/Dockerfile.law-service -t syria-law-service:latest .
 docker run --rm -p 8015:8015 \
   -e LAW_SERVICE_CENTRAL_API_KEY=... \
   -e LAW_SERVICE_GOV_ECONOMY_API_KEY=... \
-  -e LAW_SERVICE_STORAGE=sqlite \
   syria-law-service:latest
 ```
 
@@ -259,24 +258,21 @@ docker run --rm -p 8015:8015 \
 |----------|------|
 | `LAW_SERVICE_CENTRAL_API_KEY` | مسار الكتابة (`POST /v1/admin/laws`) |
 | `LAW_SERVICE_GOV_ECONOMY_API_KEY` | مستهلك حكومي للقراءة |
-| `LAW_SERVICE_STORAGE` | `sqlite` أو استخدم `POSTGRES_URL` |
+| `POSTGRES_URL` | يحفظ التغييرات التي تتم عبر واجهة الإدارة |
 | `LAW_SERVICE_DEMO_MODE` | `1` لإظهار مُنتقي الهويات التجريبية |
 | `LAW_SERVICE_DASHBOARD` | `0` لتعطيل اللوحة |
 
-اختياري: بقية مفاتيح المستهلكين، `POSTGRES_URL`، `QDRANT_URL`.
+اختياري: بقية مفاتيح المستهلكين.
 
-**مهم (القرص المجاني / المؤقت):**
+اترك `LAW_SERVICE_STORAGE` دون تعيين. تضبطه الصورة على `postgres-mirrored`، ومع `sqlite` تضيع تغييرات واجهة الإدارة عند إعادة التشغيل التالية.
 
-- `data/*.sqlite` **مستبعد من git** — النشر لا يتضمن المتن.
-- نظام ملفات Render المجاني **مؤقت** — إعادة النشر أو الإسبات تمسح SQLite.
-- بعد كل إقلاع جديد أعد الزرع بـ `scripts/push_sqlite_laws_to_http.py` (أو اربط **قرصاً دائماً** / **Postgres** مدارًا عبر `POSTGRES_URL`).
+**أين توجد القوانين:** تحمل الصورة القوانين المنشورة من `data/published/`، فلا حاجة إلى دفعها بعد إعادة التشغيل. يُمسح قرص Render عند كل إعادة تشغيل، لذلك تُحفظ التغييرات في Postgres فقط.
 
 **مسار النشر:**
 
 1. ادفع إلى `main` (النشر التلقائي مفعّل).
 2. انتظر اكتمال النشر و`GET /health` → `{"status":"ok"}`.
-3. شغّل دفع الاستيعاب البعيد بنفس مفتاح السلطة المركزية.
-4. افتح `/dashboard/` أو `/dashboard/ar/`.
+3. افتح `/dashboard/` أو `/dashboard/ar/`.
 
 ### Compose شبه إنتاجي
 
@@ -303,6 +299,8 @@ scripts/
 ├── fetch_jard_updates.py
 ├── push_sqlite_laws_to_http.py
 ├── build_law_snapshot.py
+├── create_signing_key.py
+├── sign_law_snapshot.py
 └── verify_law_snapshot.py
 tests/law_service/
 docker-compose.law.yml

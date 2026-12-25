@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""CLI tool to export and Ed25519-sign an air-gapped National Law Service snapshot bundle.
+"""CLI tool to export an air-gapped National Law Service snapshot bundle, signed or ready to sign.
 
 Examples:
   python scripts/build_law_snapshot.py \
@@ -7,6 +7,9 @@ Examples:
       --output-dir dist/snapshot-2026-12 \
       --release-id rel-2026-12-10 \
       --private-key keys/authority_ed25519.pem
+
+With --public-key instead of --private-key, the bundle is left unsigned for the holder of that
+key, who signs it with scripts/sign_law_snapshot.py.
 """
 from __future__ import annotations
 
@@ -21,6 +24,7 @@ _BACKEND = _REPO_ROOT / "backend"
 if str(_BACKEND) not in sys.path:
     sys.path.insert(0, str(_BACKEND))
 
+from _signing_key_io import read_private_key  # noqa: E402
 from law_service.distribution import (  # noqa: E402
     SnapshotBuilder,
     generate_ed25519_keypair,
@@ -34,7 +38,7 @@ from law_service.infrastructure.persistence import (  # noqa: E402
 
 def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
     parser = argparse.ArgumentParser(
-        description="Build and Ed25519-sign an offline National Law snapshot bundle."
+        description="Build an offline National Law snapshot bundle, signed or ready to sign."
     )
     src = parser.add_mutually_exclusive_group(required=False)
     src.add_argument("--sqlite-db", help="Source SQLite database path")
@@ -42,8 +46,16 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 
     parser.add_argument("--output-dir", required=True, help="Target snapshot bundle directory")
     parser.add_argument("--release-id", required=True, help="Immutable release identifier")
-    parser.add_argument("--private-key", help="Path to Ed25519 private key PEM")
-    parser.add_argument(
+    key = parser.add_mutually_exclusive_group(required=False)
+    key.add_argument(
+        "--private-key",
+        help="Path to Ed25519 private key PEM (asks for its password if it has one)",
+    )
+    key.add_argument(
+        "--public-key",
+        help="Leave the bundle unsigned, for the holder of this Ed25519 public key PEM to sign",
+    )
+    key.add_argument(
         "--generate-keypair-dir",
         help="Optional directory to generate fresh authority_private.pem / authority_public.pem",
     )
@@ -64,19 +76,26 @@ def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
 def main(argv: list[str] | None = None) -> int:
     args = parse_args(argv)
 
+    if args.public_key and args.record_release:
+        print("Error: an unsigned release cannot be recorded (--record-release)", file=sys.stderr)
+        return 2
+
     try:
+        priv_pem = pub_pem = password = None
         if args.generate_keypair_dir:
             key_dir = Path(args.generate_keypair_dir)
             key_dir.mkdir(parents=True, exist_ok=True)
-            priv_pem, pub_pem = generate_ed25519_keypair()
+            priv_pem, new_pub_pem = generate_ed25519_keypair()
             priv_path = key_dir / "authority_private.pem"
             pub_path = key_dir / "authority_public.pem"
             priv_path.write_bytes(priv_pem)
-            pub_path.write_bytes(pub_pem)
+            pub_path.write_bytes(new_pub_pem)
         elif args.private_key:
-            priv_pem = Path(args.private_key).read_bytes()
+            priv_pem, password = read_private_key(args.private_key)
+        elif args.public_key:
+            pub_pem = Path(args.public_key).read_bytes()
         else:
-            print("Error: supply --private-key or --generate-keypair-dir", file=sys.stderr)
+            print("Error: supply --private-key, --public-key or --generate-keypair-dir", file=sys.stderr)
             return 2
 
         pg_url = args.postgres_url or os.getenv("POSTGRES_URL")
@@ -99,12 +118,15 @@ def main(argv: list[str] | None = None) -> int:
             output_dir=args.output_dir,
             release_id=args.release_id,
             private_key_pem=priv_pem,
+            private_key_password=password,
+            public_key_pem=pub_pem,
             max_clearance=ClearanceLevel(args.max_clearance),
             record_release_in_source=bool(args.record_release),
         )
 
         summary = {
             "status": "ok",
+            "signed": built.signature_ed25519 is not None,
             "release_id": built.manifest.release_id,
             "output_dir": str(built.output_dir),
             "signer_key_id": built.manifest.signer_key_id,
