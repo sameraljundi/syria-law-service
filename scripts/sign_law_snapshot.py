@@ -18,6 +18,7 @@ if str(_BACKEND) not in sys.path:
 
 from _signing_key_io import read_private_key  # noqa: E402
 from law_service.distribution import (  # noqa: E402
+    SIGNATURE_FILENAME,
     SnapshotIntegrityError,
     sign_snapshot_bundle,
     verify_snapshot_bundle,
@@ -58,6 +59,10 @@ def main(argv: list[str] | None = None) -> int:
             expected_manifest_bytes=manifest_bytes,
         )
         verify_snapshot_bundle(args.snapshot_dir, public_key_pem=pub_pem)
+    except KeyboardInterrupt:
+        signed = (Path(args.snapshot_dir) / SIGNATURE_FILENAME).exists()
+        print(f"\nStopped. The release is {'already' if signed else 'not'} signed.", file=sys.stderr)
+        return 130
     except SnapshotIntegrityError as exc:
         print(f"NOT SIGNED: {exc}", file=sys.stderr)
         return 1
