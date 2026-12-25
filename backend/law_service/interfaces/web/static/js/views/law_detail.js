@@ -339,7 +339,7 @@ export async function render(container, params) {
         el("div", { className: "timeline-item" }, [
           el("div", { className: "chip-list" }, [
             el("span", { className: "mono", text: `#${ev.seq}` }),
-            eventBadge(ev.event_type),
+            eventBadge(ev),
             el("span", { className: "mono", text: t("law.eff", { date: ev.effective_date }) }),
             el("span", {
               className: "mono",

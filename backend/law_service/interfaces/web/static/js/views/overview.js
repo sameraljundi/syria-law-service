@@ -49,7 +49,7 @@ function makeEventRow(ev) {
   return el("tr", null, [
     el("td", { className: "mono", text: String(ev.seq) }),
     el("td", { className: "mono", text: ev.effective_date }),
-    el("td", null, [eventBadge(ev.event_type)]),
+    el("td", null, [eventBadge(ev)]),
     el("td", null, [
       el("a", {
         href: `#/law/${encodeURIComponent(ev.law_id)}`,

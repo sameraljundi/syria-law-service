@@ -70,6 +70,8 @@ const EVENT_EN = {
   law_resumed: "Resumed",
   law_cancelled: "Repealed / cancelled",
   law_replaced: "Replaced / superseded",
+  record_corrected: "Record corrected",
+  record_withdrawn: "Record withdrawn",
 };
 
 const EVENT_AR = {
@@ -82,6 +84,8 @@ const EVENT_AR = {
   law_resumed: "استئناف",
   law_cancelled: "إلغاء / سحب",
   law_replaced: "استبدال / حلول محل",
+  record_corrected: "تصحيح السجل",
+  record_withdrawn: "سحب السجل",
 };
 
 const EN = {

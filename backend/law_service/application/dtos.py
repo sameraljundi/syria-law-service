@@ -29,6 +29,7 @@ class DraftArticleInput:
     text_en: Optional[str] = None
     title_ar: Optional[str] = None
     title_en: Optional[str] = None
+    amendment_note: Optional[str] = None
 
 
 @dataclass(frozen=True)

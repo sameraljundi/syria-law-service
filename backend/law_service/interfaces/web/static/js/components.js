@@ -109,10 +109,18 @@ const EVENT_TYPE_CLASS = {
   law_resumed: "active",
   law_cancelled: "cancelled",
   law_replaced: "replaced",
+  record_corrected: "neutral",
+  record_withdrawn: "neutral",
 };
 
-export function eventBadge(eventType) {
-  const key = String(eventType || "").toLowerCase();
+// An import that corrects a record reuses the event types of legal acts and says so in its metadata
+export function eventKey(ev) {
+  const change = ev?.metadata?.record_change;
+  return String(change ? `record_${change}` : ev?.event_type || "").toLowerCase();
+}
+
+export function eventBadge(ev) {
+  const key = eventKey(ev);
   const variant = EVENT_TYPE_CLASS[key] || "neutral";
   return el("span", {
     className: `badge badge-${variant}`,

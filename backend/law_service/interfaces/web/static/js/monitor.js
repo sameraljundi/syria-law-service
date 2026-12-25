@@ -1,6 +1,6 @@
 // Live lifecycle change poller + automatic Module B Watchlist impact re-checker.
 import { api } from "./api.js";
-import { EVENT_LABELS, toast } from "./components.js";
+import { EVENT_LABELS, eventKey, toast } from "./components.js";
 import { t } from "./i18n.js";
 import {
   emit,
@@ -98,7 +98,8 @@ export async function pollNow() {
       const touchedLawIds = new Set();
       for (const ev of events) {
         touchedLawIds.add(String(ev.law_id || "").toUpperCase());
-        const label = EVENT_LABELS[ev.event_type] || ev.event_type;
+        const key = eventKey(ev);
+        const label = EVENT_LABELS[key] || key;
         const artPart = ev.article_number
           ? ` ${t("common.articleAbbr", { n: ev.article_number })}`
           : "";
@@ -107,7 +108,7 @@ export async function pollNow() {
             ? ev.implementing_entities.join(", ")
             : t("toast.entitiesNone");
         const toastKind =
-          ev.event_type === "law_cancelled" || ev.event_type === "article_status_changed"
+          key === "law_cancelled" || key === "article_status_changed"
             ? "warn"
             : "info";
         toast(

@@ -64,5 +64,7 @@ output/
 
 # local sqlite & signed snapshots
 data/*.sqlite
+data/*.rebuild.sqlite
 data/law_snapshot/
 data/seed_logs/
+data/pending_review/jard/
