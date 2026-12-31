@@ -30,6 +30,8 @@ from law_service.interfaces.http.dependencies import (
 from law_service.interfaces.http.middleware import CorrelationAndRateLimitMiddleware
 from law_service.interfaces.http.routes_admin import admin_router
 from law_service.interfaces.http.routes_dashboard import dashboard_router
+from law_service.interfaces.http.routes_eli import eli_router
+from law_service.interfaces.http.routes_mcp import mcp_router
 from law_service.interfaces.http.routes_read import read_router
 
 _EXCEPTION_STATUS_MAP: tuple[tuple[type[Exception], int], ...] = (
@@ -83,17 +85,23 @@ def create_app(
     )
     app.state.container = resolved_container
 
-    # Map domain rule violations to exact HTTP status codes
+    # Map domain rule violations to RFC 9457 Problem Details (preserving legacy fields)
     for exc_cls, status_code in _EXCEPTION_STATUS_MAP:
 
         def _make_handler(code: int):
             async def _handler(request: Request, exc: Exception) -> JSONResponse:
                 corr_id = getattr(request.state, "correlation_id", None)
+                err_name = type(exc).__name__
                 return JSONResponse(
                     status_code=code,
+                    media_type="application/problem+json",
                     content={
+                        "type": f"https://syria-law-service.local/problems/{err_name}",
+                        "title": err_name,
+                        "status": code,
                         "detail": str(exc),
-                        "error_type": type(exc).__name__,
+                        "instance": str(request.url.path),
+                        "error_type": err_name,
                         "correlation_id": corr_id,
                     },
                 )
@@ -109,6 +117,8 @@ def create_app(
     app.include_router(read_router)
     app.include_router(admin_router)
     app.include_router(dashboard_router)
+    app.include_router(eli_router)
+    app.include_router(mcp_router)
 
     should_mount_dashboard = (
         enable_dashboard

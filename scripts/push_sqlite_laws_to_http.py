@@ -104,7 +104,21 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--sleep-ms", type=int, default=220, help="Delay between POSTs")
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--progress-every", type=int, default=25)
+    parser.add_argument(
+        "--allow-lossy-legacy-push",
+        action="store_true",
+        help="Required override: this legacy script drops end dates, links, and source flags",
+    )
     args = parser.parse_args(argv)
+
+    if not args.allow_lossy_legacy_push:
+        print(
+            "REFUSED: push_sqlite_laws_to_http.py drops effective_to end dates, relations, and "
+            "source flags. Use scripts/reconcile_import_to_postgres.py or data/published/ instead. "
+            "Pass --allow-lossy-legacy-push only for throwaway local tests.",
+            file=sys.stderr,
+        )
+        return 2
 
     if not args.api_key:
         print("LAW_SERVICE_CENTRAL_API_KEY (or --api-key) required", file=sys.stderr)
