@@ -17,6 +17,7 @@ from law_service.domain import (
     LawStatus,
     LifecycleEvent,
     RepealNotice,
+    TextStatus,
 )
 
 
@@ -70,6 +71,7 @@ class LawCatalogEntry:
     article_count: int
     active_article_count: int
     repeal_notice: Optional[RepealNotice] = None
+    text_status: TextStatus = TextStatus.FULL_SPLIT
 
 
 @dataclass(frozen=True)

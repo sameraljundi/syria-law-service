@@ -17,6 +17,7 @@ from law_service.domain.value_objects import (
     InstrumentType,
     LawStatus,
     RepealNotice,
+    TextStatus,
 )
 
 
@@ -58,6 +59,7 @@ class LawSearchHit:
     match_sources: tuple[str, ...] = ()
     implementing_entities: tuple[str, ...] = ()
     repeal_notice: Optional[RepealNotice] = None
+    text_status: TextStatus = TextStatus.FULL_SPLIT
 
 
 @dataclass(frozen=True)
@@ -85,6 +87,7 @@ class ConsolidatedLawView:
     articles: tuple[ArticleVersion, ...]
     version: int
     repeal_notice: Optional[RepealNotice] = None
+    text_status: TextStatus = TextStatus.FULL_SPLIT
 
 
 @dataclass(frozen=True)

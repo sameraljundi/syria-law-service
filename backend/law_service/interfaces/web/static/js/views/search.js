@@ -7,6 +7,7 @@ import {
   loadingPanel,
   repealBadge,
   statusBadge,
+  textStatusBadge,
   todayIso,
 } from "../components.js";
 import { t, statusLabel } from "../i18n.js";
@@ -68,6 +69,7 @@ function renderHitList(title, resp, otherMap = null) {
           hit.article_version ? el("span", { className: "badge badge-neutral", text: `v${hit.article_version}` }) : null,
           statusBadge(hit.status_as_of),
           repealBadge(hit.repeal_notice),
+          textStatusBadge(hit.text_status),
           el("span", {
             className: "badge badge-neutral",
             text: `${formatInstrument(hit.instrument_type)} (${hit.authority_rank})`,

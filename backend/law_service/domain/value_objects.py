@@ -80,6 +80,16 @@ class LawStatus(str, Enum):
         return self in (LawStatus.CANCELLED, LawStatus.REPLACED)
 
 
+class TextStatus(str, Enum):
+    """Machine-readable completeness and extraction-quality status for a law's text."""
+
+    FULL_SPLIT = "full_split"
+    FULL_UNSPLIT = "full_unsplit"
+    OCR_SCAN = "ocr_scan"
+    OCR_DOUBTFUL = "ocr_doubtful"
+    MISSING_BODY = "missing_body"
+
+
 class ArticleStatus(str, Enum):
     """Durable lifecycle states of an individual ArticleVersion."""
 

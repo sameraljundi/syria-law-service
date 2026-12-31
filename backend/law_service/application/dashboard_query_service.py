@@ -53,6 +53,7 @@ def _to_catalog_entry(law: Law, as_of: date, notices: RepealNoticeBuilder) -> La
         article_count=distinct_articles,
         active_article_count=active_articles,
         repeal_notice=notices.for_law(law, as_of),
+        text_status=law.text_status,
     )
 
 

@@ -31,6 +31,7 @@ from law_service.domain.value_objects import (
     InstrumentType,
     LawAction,
     LawStatus,
+    TextStatus,
     normalize_article_number,
 )
 
@@ -396,6 +397,20 @@ class Law:
             if ver_map:
                 snapshot[art_num] = ver_map
         return snapshot
+
+    @property
+    def text_status(self) -> TextStatus:
+        """Disclose missing body text, OCR scans, doubtful scans, and unsplit laws."""
+        kws = set(self.keywords)
+        if "missing_body" in kws or not self._articles:
+            return TextStatus.MISSING_BODY
+        if "scan_text_doubtful" in kws:
+            return TextStatus.OCR_DOUBTFUL
+        if "text_from_scan" in kws:
+            return TextStatus.OCR_SCAN
+        if "unsplit" in kws:
+            return TextStatus.FULL_UNSPLIT
+        return TextStatus.FULL_SPLIT
 
     # ── Lifecycle Commands ───────────────────────────────────────────────────
 

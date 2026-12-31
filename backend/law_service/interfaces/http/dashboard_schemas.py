@@ -16,6 +16,7 @@ from law_service.domain import (
     ConsumerPrincipal,
     InstrumentType,
     LawStatus,
+    TextStatus,
 )
 from law_service.interfaces.http.schemas import LifecycleEventModel, RepealNoticeModel
 
@@ -70,6 +71,7 @@ class LawCatalogEntryModel(BaseModel):
     article_count: int
     active_article_count: int
     repeal_notice: Optional[RepealNoticeModel] = None
+    text_status: TextStatus = TextStatus.FULL_SPLIT
 
     @classmethod
     def from_domain(cls, entry: LawCatalogEntry) -> "LawCatalogEntryModel":
@@ -94,6 +96,7 @@ class LawCatalogEntryModel(BaseModel):
             article_count=entry.article_count,
             active_article_count=entry.active_article_count,
             repeal_notice=RepealNoticeModel.from_domain(entry.repeal_notice),
+            text_status=entry.text_status,
         )
 
 
