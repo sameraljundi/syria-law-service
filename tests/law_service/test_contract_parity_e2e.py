@@ -123,6 +123,23 @@ def test_e2e_contract_parity_across_http_mcp_snapshot_and_orchestrator_acl(
     assert r_enact.status_code == 201
 
     # 2. Presidential Legislative Decree 9/2024 amends Art 14 effective 2024-03-15
+    r_decree = http_client.post(
+        "/v1/admin/laws",
+        headers={"X-API-Key": CENTRAL_KEY},
+        json={
+            "law_id": "LEG-DECREE-9-2024",
+            "law_number": "Legislative Decree 9/2024",
+            "title_ar": "المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            "year": 2024,
+            "instrument_type": "legislative_decree",
+            "issuing_authority": "President of the Republic",
+            "effective_from": "2024-03-15",
+            "initial_status": "active",
+            "domains": ["investment", "tax"],
+            "clearance_level": 10,
+        },
+    )
+    assert r_decree.status_code == 201
     r_amend = http_client.post(
         "/v1/admin/laws/LAW-18-2021/articles/14/amend",
         headers={"X-API-Key": CENTRAL_KEY},

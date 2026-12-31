@@ -282,7 +282,24 @@ def test_etag_304_amendment_invalidation_and_http_sdk_adapter(tmp_path: Path) ->
     )
     assert r2.status_code == 304
 
-    # 2. Central Authority amends Art 14 effective 2024-03-15 -> new ETag when queried as_of=2025-01-01
+    # 2. Central Authority enacts LEG-DECREE-9-2024 and amends Art 14 effective 2024-03-15 -> new ETag when queried as_of=2025-01-01
+    r_decree = client.post(
+        "/v1/admin/laws",
+        headers={"X-API-Key": CENTRAL_KEY},
+        json={
+            "law_id": "LEG-DECREE-9-2024",
+            "law_number": "Legislative Decree 9/2024",
+            "title_ar": "المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            "year": 2024,
+            "instrument_type": "legislative_decree",
+            "issuing_authority": "President of the Republic",
+            "effective_from": "2024-03-15",
+            "initial_status": "active",
+            "domains": ["investment", "tax"],
+            "clearance_level": 10,
+        },
+    )
+    assert r_decree.status_code == 201
     r_amend = client.post(
         "/v1/admin/laws/LAW-18-2021/articles/14/amend",
         headers={"X-API-Key": CENTRAL_KEY},
@@ -301,7 +318,7 @@ def test_etag_304_amendment_invalidation_and_http_sdk_adapter(tmp_path: Path) ->
     # Latest release endpoint returns active watermark
     rel = client.get("/v1/releases/latest", headers={"X-API-Key": GOV_KEY})
     assert rel.status_code == 200
-    assert rel.json()["ledger_tip_seq"] == 5
+    assert rel.json()["ledger_tip_seq"] == 6
 
     # 3. Test HttpNationalLawAdapter against TestClient covering EVERY NationalLawPort method
     sdk = HttpNationalLawAdapter(
@@ -360,8 +377,25 @@ def test_norm_precedence_composer_ranks_module_a_above_module_b_and_flags_stale_
     client = TestClient(app)
     _seed_laws_via_admin(client)
 
-    # Central authority amends Law 18/2021 Art 14 in 2024
-    client.post(
+    # Central authority enacts LEG-DECREE-9-2024 and amends Law 18/2021 Art 14 in 2024
+    r_decree = client.post(
+        "/v1/admin/laws",
+        headers={"X-API-Key": CENTRAL_KEY},
+        json={
+            "law_id": "LEG-DECREE-9-2024",
+            "law_number": "Legislative Decree 9/2024",
+            "title_ar": "المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            "year": 2024,
+            "instrument_type": "legislative_decree",
+            "issuing_authority": "President of the Republic",
+            "effective_from": "2024-03-15",
+            "initial_status": "active",
+            "domains": ["investment", "tax"],
+            "clearance_level": 10,
+        },
+    )
+    assert r_decree.status_code == 201
+    r_amend = client.post(
         "/v1/admin/laws/LAW-18-2021/articles/14/amend",
         headers={"X-API-Key": CENTRAL_KEY},
         json={
@@ -372,6 +406,7 @@ def test_norm_precedence_composer_ranks_module_a_above_module_b_and_flags_stale_
             "effective_date": "2024-03-15",
         },
     )
+    assert r_amend.status_code == 200
 
     # Module B cannot claim authority_rank > 50
     with pytest.raises(InvalidValueObjectError):

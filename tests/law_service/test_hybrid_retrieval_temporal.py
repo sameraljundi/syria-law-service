@@ -147,6 +147,20 @@ def test_temporal_exclusion_of_repealed_and_superseded_articles_across_dates(tmp
     )
 
     # 3. Amend Law 18/2021 Art 14 on 2024-03-15 (5 years -> 10 years)
+    cmd.enact_law(
+        EnactLawCommand(
+            law_id="LEG-DECREE-9-2024",
+            law_number="Legislative Decree 9/2024",
+            title_ar="المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            year=2024,
+            instrument_type=InstrumentType.LEGISLATIVE_DECREE,
+            issuing_authority="President of the Republic",
+            effective_from=date(2024, 3, 15),
+            domains=("investment", "tax"),
+            occurred_at=_utc(2024, 3, 15),
+        ),
+        CENTRAL_ADMIN,
+    )
     cmd.amend_article(
         AmendArticleCommand(
             target_law_id="LAW-18-2021",

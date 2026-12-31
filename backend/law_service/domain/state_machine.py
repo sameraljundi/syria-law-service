@@ -91,6 +91,7 @@ def next_law_status(
     target_instrument: Optional[InstrumentType] = None,
     acting_law_id: Optional[str] = None,
     acting_instrument: Optional[InstrumentType] = None,
+    require_acting_law: Optional[bool] = None,
 ) -> LawStatus:
     """Validate and compute the next LawStatus under FSM + norm-hierarchy guards."""
     key = (current, action)
@@ -99,16 +100,29 @@ def next_law_status(
             f"Illegal Law transition: cannot apply action '{action.value}' from status '{current.value}'"
         )
 
-    # Enacted-law mutations require an authoritative acting instrument
-    requires_acting = action in _ACTIONS_REQUIRING_ACTING_LAW or (
-        action in (LawAction.CANCEL, LawAction.SUSPEND) and current != LawStatus.SCHEDULED
-    )
+    # Enacted-law mutations require an authoritative acting instrument and both norm types
+    if require_acting_law is None:
+        requires_acting = action in _ACTIONS_REQUIRING_ACTING_LAW or (
+            action in (LawAction.CANCEL, LawAction.SUSPEND, LawAction.RESUME)
+            and current != LawStatus.SCHEDULED
+        )
+    else:
+        requires_acting = require_acting_law
+
     if requires_acting:
         if not acting_law_id:
             raise InvalidStateTransitionError(
                 f"Law action '{action.value}' from '{current.value}' requires an acting_law_id"
             )
         CanonicalLawId(acting_law_id)  # validate format
+        if acting_instrument is None:
+            raise InvalidStateTransitionError(
+                f"Law action '{action.value}' from '{current.value}' requires an acting_instrument"
+            )
+        if target_instrument is None:
+            raise InvalidStateTransitionError(
+                f"Law action '{action.value}' from '{current.value}' requires a target_instrument"
+            )
 
     if acting_instrument is not None and target_instrument is not None:
         validate_authority_hierarchy(acting_instrument, target_instrument, action.value)

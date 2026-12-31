@@ -19,6 +19,7 @@ from law_service.domain.events import (
     LifecycleEventType,
     PendingLifecycleEvent,
     verify_event_chain,
+    verify_law_content_against_events,
 )
 from law_service.domain.graph import LawRelation, LegislationGraph
 from law_service.domain.hashing import (
@@ -158,4 +159,5 @@ __all__ = [
     "validate_authority_hierarchy",
     "validate_non_overlapping_versions",
     "verify_event_chain",
+    "verify_law_content_against_events",
 ]

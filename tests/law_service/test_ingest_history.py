@@ -289,6 +289,27 @@ def _amend(base: Path, target: str, by: str, on: date = date(2026, 12, 1)) -> No
     )
 
 
+def _record_legacy_amendment(base: Path, target: str, by: str, on: date = date(2026, 12, 1)) -> None:
+    """Write a pre-existing amendment/relation referencing a law not yet in the database."""
+    with SqliteUnitOfWork(base) as uow:
+        law = uow.laws.get_by_id(target)
+        assert law is not None
+        law.amend_article(
+            article_number="1",
+            new_text_ar="تلغى الرسوم.",
+            amending_law_id=by,
+            amending_instrument=InstrumentType.PARLIAMENTARY_LAW,
+            effective_date=on,
+            actor_id=AUTHORITY.consumer_id,
+            occurred_at=FIRST,
+        )
+        uow.laws.save(law)
+        uow.relations.add_relation(
+            LawRelation(by, target, RelationType.AMENDS, on, ("1",), "")
+        )
+        uow.commit()
+
+
 def test_changes_of_the_authority_are_kept_and_reported(base: Path) -> None:
     _enact(base, "LAW-7-2026")
     _amend(base, "LAW-1-2001", "LAW-7-2026")
@@ -327,7 +348,7 @@ def test_a_law_that_a_person_entered_first_is_not_overwritten(base: Path) -> Non
 
 
 def test_a_law_named_by_a_person_before_the_import_had_it_is_added(base: Path) -> None:
-    _amend(base, "LAW-1-2001", "LAW-9-2026")
+    _record_legacy_amendment(base, "LAW-1-2001", "LAW-9-2026")
     target, update = _continue(base, (*LAWS, _law("LAW-9-2026", "تلغى الرسوم.")))
     assert update.added == ("LAW-9-2026",)
     assert ("LAW-1-2001", "amends") in _links(target, "LAW-9-2026")
@@ -374,7 +395,7 @@ def test_a_law_is_added_when_a_person_already_made_its_link(base: Path) -> None:
     late = _law("LAW-9-2026", "تعدل المادة 1 من القانون رقم 1 لعام 2001 وتصبح كما يلي.")
     link = _links(_import(base.with_name("check.sqlite"), (*LAWS, late)), "LAW-9-2026")
     assert link == {("LAW-1-2001", "amends")}
-    _amend(base, "LAW-1-2001", "LAW-9-2026", late.effective_from)
+    _record_legacy_amendment(base, "LAW-1-2001", "LAW-9-2026", late.effective_from)
 
     target, update = _continue(base, (*LAWS, late))
     assert update.added == ("LAW-9-2026",)
@@ -541,7 +562,7 @@ def test_an_import_that_read_the_same_laws_leaves_the_database_alone(run_import,
 @pytest.mark.parametrize(
     "change",
     [
-        lambda path: _amend(path, "LAW-1-2001", "LAW-9-2026"),
+        lambda path: _amend(path, "LAW-1-2001", "LAW-2-2005"),
         lambda path: _link_by_hand(path, "LEG-DECREE-2-2022", "LAW-2-2005"),  # Adds no event
     ],
     ids=["amendment", "link"],

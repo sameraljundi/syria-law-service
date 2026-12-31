@@ -113,6 +113,21 @@ def _seed_source_database(db_path: Path) -> None:
     )
 
     # 3. Amend Law 18/2021 Art 14 via Legislative Decree 9/2024
+    cmd.enact_law(
+        EnactLawCommand(
+            law_id="LEG-DECREE-9-2024",
+            law_number="Legislative Decree 9/2024",
+            title_ar="المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            year=2024,
+            instrument_type=InstrumentType.LEGISLATIVE_DECREE,
+            issuing_authority="President of the Republic",
+            effective_from=date(2024, 3, 15),
+            initial_status=LawStatus.ACTIVE,
+            domains=("investment", "tax"),
+            occurred_at=_utc(2024, 3, 15),
+        ),
+        CENTRAL_ADMIN,
+    )
     cmd.amend_article(
         AmendArticleCommand(
             target_law_id="LAW-18-2021",
@@ -151,9 +166,9 @@ def test_ed25519_verification_and_single_byte_tamper_rejection(tmp_path: Path) -
         record_release_in_source=True,
     )
 
-    assert built.manifest.law_count == 1  # DRAFT LAW-900-2027 excluded!
+    assert built.manifest.law_count == 2  # LAW-18-2021 + LEG-DECREE-9-2024; DRAFT LAW-900-2027 excluded!
     assert built.manifest.article_version_count == 2  # Art 14 v1 + v2
-    assert built.manifest.ledger_tip_seq == 3
+    assert built.manifest.ledger_tip_seq == 4
 
     # Valid bundle verifies cleanly with trusted public key
     verified = verify_snapshot_bundle(bundle_dir, public_key_pem=pub_pem)
