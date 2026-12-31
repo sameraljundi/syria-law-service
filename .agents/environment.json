@@ -1,0 +1,9 @@
+{
+  "install": "bash -euo pipefail -c 'if ! command -v pdftotext >/dev/null 2>&1; then sudo DEBIAN_FRONTEND=noninteractive apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq poppler-utils; fi; if [ ! -d .venv ]; then python3.12 -m venv .venv; fi; .venv/bin/pip install -q --upgrade pip && .venv/bin/pip install -q -r backend/law_service/requirements.txt pytest; if [ ! -f data/national_law_service.sqlite ] || [ ! -f data/national_law_service.vectors.npz ]; then PYTHONPATH=backend .venv/bin/python scripts/prepare_published_corpus.py --published-dir data/published --output-dir data; fi'",
+  "terminals": [
+    {
+      "name": "law-service-8015",
+      "command": "env PYTHONPATH=backend LAW_SERVICE_STORAGE=sqlite LAW_SERVICE_SQLITE_PATH=data/national_law_service.sqlite LAW_SERVICE_VECTORS_PATH=data/national_law_service.vectors.npz LAW_SERVICE_CONSUMERS_CONFIG=config/law_service_consumers.yaml LAW_SERVICE_CENTRAL_API_KEY=local-test-key .venv/bin/uvicorn law_service.interfaces.http.app:create_app --factory --host 127.0.0.1 --port 8015"
+    }
+  ]
+}
