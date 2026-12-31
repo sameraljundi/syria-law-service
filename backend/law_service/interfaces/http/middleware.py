@@ -76,10 +76,20 @@ class CorrelationAndRateLimitMiddleware(BaseHTTPMiddleware):
         *,
         auth_registry: ConsumerAuthRegistry,
         rate_limiter: Optional[SlidingWindowRateLimiter] = None,
+        invalid_key_limit_per_minute: Optional[int] = None,
     ) -> None:
         super().__init__(app)
         self._auth = auth_registry
         self._limiter = rate_limiter or SlidingWindowRateLimiter()
+        if invalid_key_limit_per_minute is None:
+            import os
+
+            raw_limit = (os.getenv("LAW_SERVICE_INVALID_KEY_RATE_LIMIT_PER_MINUTE") or "20").strip()
+            try:
+                invalid_key_limit_per_minute = max(1, int(raw_limit))
+            except ValueError:
+                invalid_key_limit_per_minute = 20
+        self._invalid_key_limit = max(1, int(invalid_key_limit_per_minute))
 
     async def dispatch(self, request: Request, call_next):
         correlation_id = (request.headers.get("x-correlation-id") or "").strip() or str(uuid.uuid4())
@@ -116,8 +126,27 @@ class CorrelationAndRateLimitMiddleware(BaseHTTPMiddleware):
                         },
                     )
             except AuthError:
-                # Let route dependency raise structured 401
-                pass
+                client_host = request.client.host if request.client else "unknown"
+                allowed, remaining = self._limiter.check_and_consume(
+                    f"invalid_key:{client_host}",
+                    self._invalid_key_limit,
+                )
+                rate_headers["X-RateLimit-Limit"] = str(self._invalid_key_limit)
+                rate_headers["X-RateLimit-Remaining"] = str(remaining)
+                if not allowed:
+                    return JSONResponse(
+                        status_code=429,
+                        content={
+                            "detail": "Too many invalid API key attempts",
+                            "correlation_id": correlation_id,
+                        },
+                        headers={
+                            "Retry-After": "60",
+                            "X-Correlation-ID": correlation_id,
+                            **rate_headers,
+                        },
+                    )
+                # Otherwise let route dependency raise structured 401
 
         response = await call_next(request)
         response.headers["X-Correlation-ID"] = correlation_id

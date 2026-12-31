@@ -118,6 +118,7 @@ class LawQueryService(NationalLawPort):
             articles=articles,
             version=law.version,
             repeal_notice=repeal_notice,
+            text_status=law.text_status,
         )
 
     def search_laws(
@@ -339,6 +340,7 @@ class LawQueryService(NationalLawPort):
                         match_sources=item.match_sources,
                         implementing_entities=law.implementing_entities,
                         repeal_notice=notices[item.law_id],
+                        text_status=law.text_status,
                     )
                 )
             else:
@@ -361,6 +363,7 @@ class LawQueryService(NationalLawPort):
                         match_sources=item.match_sources,
                         implementing_entities=law.implementing_entities,
                         repeal_notice=notices[item.law_id],
+                        text_status=law.text_status,
                     )
                 )
         return hits

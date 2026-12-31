@@ -94,6 +94,52 @@ export function repealNotice(notice) {
   ]);
 }
 
+const _TEXT_STATUS_LABELS = {
+  missing_body: { en: "Missing text", ar: "نص مفقود" },
+  ocr_doubtful: { en: "Doubtful scan", ar: "مسح ضوئي مشكوك فيه" },
+  ocr_scan: { en: "Scanned (OCR)", ar: "من مسح ضوئي" },
+  full_unsplit: { en: "Unsplit text", ar: "غير مقسم لمواد" },
+};
+
+const _TEXT_STATUS_EXPLAIN = {
+  missing_body: {
+    en: "The official text is missing from this record. Do not cite the title as legal text.",
+    ar: "النص الرسمي مفقود من هذا السجل. لا يُستشهد بالعنوان كنص قانوني.",
+  },
+  ocr_doubtful: {
+    en: "This text was read from a scan and may contain mismatched numbers or dates. Verify against the original.",
+    ar: "تم استخراج هذا النص من مسح ضوئي وقد يحتوي على أرقام أو تواريخ غير مطابقة. يرجى التحقق من الأصل.",
+  },
+  ocr_scan: {
+    en: "This text was read from a scan and may contain OCR errors.",
+    ar: "تم استخراج هذا النص من مسح ضوئي وقد يحتوي على أخطاء.",
+  },
+  full_unsplit: {
+    en: "The text is present but has not been split into individual articles.",
+    ar: "النص موجود ولكنه غير مقسم إلى مواد منفصلة.",
+  },
+};
+
+export function textStatusBadge(textStatus) {
+  const s = String(textStatus || "full_split").toLowerCase();
+  if (s === "full_split" || !_TEXT_STATUS_LABELS[s]) return null;
+  const lang = document.documentElement.lang === "ar" ? "ar" : "en";
+  return el("span", {
+    className: "badge badge-needs_legal_review",
+    text: _TEXT_STATUS_LABELS[s][lang],
+  });
+}
+
+export function textStatusNotice(textStatus) {
+  const s = String(textStatus || "full_split").toLowerCase();
+  if (s === "full_split" || !_TEXT_STATUS_EXPLAIN[s]) return null;
+  const lang = document.documentElement.lang === "ar" ? "ar" : "en";
+  return el("div", { className: "notice notice-warn" }, [
+    el("strong", { text: _TEXT_STATUS_LABELS[s][lang] }),
+    el("div", { text: _TEXT_STATUS_EXPLAIN[s][lang] }),
+  ]);
+}
+
 export function impactBadge(status) {
   const s = String(status || "not_found").toLowerCase();
   return el("span", { className: `badge badge-${s}`, text: impactLabel(s) });

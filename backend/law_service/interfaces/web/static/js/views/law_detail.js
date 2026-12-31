@@ -11,6 +11,8 @@ import {
   repealNotice,
   shortHash,
   statusBadge,
+  textStatusBadge,
+  textStatusNotice,
   todayIso,
   wordDiff,
 } from "../components.js";
@@ -106,6 +108,7 @@ export async function render(container, params) {
     el("div", { className: "chip-list" }, [
       statusBadge(law.status_as_of),
       repealBadge(law.repeal_notice),
+      textStatusBadge(law.text_status),
       el("span", { className: "badge badge-neutral", text: formatInstrument(law.instrument_type) }),
       el("span", { className: "badge badge-neutral", text: t("law.rank", { n: law.authority_rank }) }),
       el("span", { className: "badge badge-neutral", text: `v${law.version}` }),
@@ -469,6 +472,7 @@ export async function render(container, params) {
   container.replaceChildren(
     header,
     ...(law.repeal_notice ? [repealNotice(law.repeal_notice)] : []),
+    ...(textStatusNotice(law.text_status) ? [textStatusNotice(law.text_status)] : []),
     metaPanel,
     timeTravelPanel,
     ribbonPanel,

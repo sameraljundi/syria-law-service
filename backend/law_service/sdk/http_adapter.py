@@ -29,6 +29,7 @@ from law_service.domain import (
     NationalLawPort,
     RelationType,
     RepealNotice,
+    TextStatus,
     UnauthorizedActionError,
 )
 from law_service.infrastructure.persistence.mappers import parse_iso_date, parse_iso_datetime
@@ -240,6 +241,7 @@ class HttpNationalLawAdapter(NationalLawPort):
                     match_sources=tuple(row.get("match_sources") or ()),
                     implementing_entities=tuple(row.get("implementing_entities") or ()),
                     repeal_notice=_deserialize_notice(row.get("repeal_notice")),
+                    text_status=TextStatus(str(row.get("text_status") or "full_split")),
                 )
             )
         return hits
@@ -282,6 +284,7 @@ class HttpNationalLawAdapter(NationalLawPort):
             articles=tuple(_deserialize_article(a) for a in (data.get("articles") or ())),
             version=int(data["version"]),
             repeal_notice=_deserialize_notice(data.get("repeal_notice")),
+            text_status=TextStatus(str(data.get("text_status") or "full_split")),
         )
 
     def get_article_as_of(

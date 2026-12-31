@@ -85,6 +85,7 @@ from law_service.domain.value_objects import (
     LawStatus,
     RelationType,
     RepealNotice,
+    TextStatus,
     normalize_article_number,
 )
 
@@ -143,6 +144,7 @@ __all__ = [
     "SuspensionWindow",
     "TIER_CLEARANCE_CEILING",
     "TemporalOverlapError",
+    "TextStatus",
     "UnauthorizedActionError",
     "UnitOfWorkPort",
     "VectorSearchPort",

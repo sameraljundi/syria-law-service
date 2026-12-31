@@ -33,6 +33,7 @@ from law_service.domain import (
     LifecycleEventType,
     RelationType,
     RepealNotice,
+    TextStatus,
 )
 
 
@@ -109,6 +110,7 @@ class LawSearchHitModel(BaseModel):
     match_sources: list[str] = Field(default_factory=list)
     implementing_entities: list[str] = Field(default_factory=list)
     repeal_notice: Optional[RepealNoticeModel] = None
+    text_status: TextStatus = TextStatus.FULL_SPLIT
 
     @classmethod
     def from_domain(cls, hit: LawSearchHit) -> "LawSearchHitModel":
@@ -130,6 +132,7 @@ class LawSearchHitModel(BaseModel):
             match_sources=list(hit.match_sources),
             implementing_entities=list(hit.implementing_entities),
             repeal_notice=RepealNoticeModel.from_domain(hit.repeal_notice),
+            text_status=hit.text_status,
         )
 
 
@@ -180,6 +183,7 @@ class ConsolidatedLawResponse(BaseModel):
     articles: list[ArticleVersionModel]
     version: int
     repeal_notice: Optional[RepealNoticeModel] = None
+    text_status: TextStatus = TextStatus.FULL_SPLIT
 
     @classmethod
     def from_domain(cls, view: ConsolidatedLawView) -> "ConsolidatedLawResponse":
@@ -205,6 +209,7 @@ class ConsolidatedLawResponse(BaseModel):
             articles=[ArticleVersionModel.from_domain(a) for a in view.articles],
             version=view.version,
             repeal_notice=RepealNoticeModel.from_domain(view.repeal_notice),
+            text_status=view.text_status,
         )
 
 

@@ -8,6 +8,7 @@ import {
   repealBadge,
   renderSortableTable,
   statusBadge,
+  textStatusBadge,
   todayIso,
 } from "../components.js";
 import { t, statusLabel } from "../i18n.js";
@@ -140,6 +141,7 @@ export async function render(container) {
               el("div", { className: "chip-list" }, [
                 statusBadge(r.status_as_of),
                 repealBadge(r.repeal_notice),
+                textStatusBadge(r.text_status),
               ]),
           },
           {
