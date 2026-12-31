@@ -11,6 +11,7 @@ from law_service.domain import (
     GENESIS_HASH,
     AmbiguousLawNameError,
     ArticleVersion,
+    AuditChainTamperError,
     ChangeFeedPage,
     CitationRef,
     ConsolidatedLawView,
@@ -30,6 +31,7 @@ from law_service.domain import (
     UnitOfWorkPort,
     VectorSearchPort,
     verify_event_chain,
+    verify_law_content_against_events,
 )
 from law_service.infrastructure.retrieval.alias_index import DatabaseAliasResolver, find_laws
 from law_service.infrastructure.retrieval.fusion import (
@@ -418,15 +420,25 @@ class LawQueryService(NationalLawPort):
             relations = uow.relations.get_relations_for_law(law.id.value)
 
             # Verify cryptographic integrity of the global WORM hash chain up to this law's latest event
+            # and confirm persisted article wording matches the hashes committed in the ledger.
             chain_ok = True
             if law_events:
                 max_seq = law_events[-1].seq
                 global_slice = uow.ledger.list_events_since(0, limit=max_seq)
-                verify_event_chain(
-                    global_slice,
-                    expected_start_seq=1,
-                    expected_start_prev_hash=GENESIS_HASH,
-                )
+                try:
+                    verify_event_chain(
+                        global_slice,
+                        expected_start_seq=1,
+                        expected_start_prev_hash=GENESIS_HASH,
+                    )
+                    art_hashes = {
+                        (art.article_number, art.version): str(art.content_hash)
+                        for art in law.all_article_versions()
+                        if art.content_hash is not None
+                    }
+                    verify_law_content_against_events(law.id.value, art_hashes, law_events)
+                except AuditChainTamperError:
+                    chain_ok = False
 
             return LawHistoryView(
                 law_id=law.id.value,

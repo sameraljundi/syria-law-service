@@ -226,6 +226,21 @@ def test_module_b_cascade_impact_checks_and_entity_change_feed(tmp_path: Path) -
     assert initial_impacts[2].status == ImpactStatus.NOT_FOUND
 
     # Now Legislative Decree 9/2024 amends Art 14 and repeals Art 15 on 2024-03-15
+    cmd.enact_law(
+        EnactLawCommand(
+            law_id="LEG-DECREE-9-2024",
+            law_number="Legislative Decree 9/2024",
+            title_ar="المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            year=2024,
+            instrument_type=InstrumentType.LEGISLATIVE_DECREE,
+            issuing_authority="President of the Republic",
+            effective_from=date(2024, 3, 15),
+            initial_status=LawStatus.ACTIVE,
+            domains=("investment", "tax"),
+            occurred_at=_utc(2024, 3, 15),
+        ),
+        CENTRAL_ADMIN,
+    )
     cmd.amend_article(
         AmendArticleCommand(
             target_law_id="LAW-18-2021",
@@ -250,9 +265,9 @@ def test_module_b_cascade_impact_checks_and_entity_change_feed(tmp_path: Path) -
         CENTRAL_ADMIN,
     )
 
-    # Ministry subscribes to changes since seq=1
+    # Ministry subscribes to changes since the LEG-DECREE-9-2024 enactment event (seq=2)
     feed_mof = qry.list_changes_since(
-        1,
+        2,
         entity_id="ministry_of_finance",
         principal=MINISTRY_ECONOMY,  # GOV_MINISTRY cannot see DRAFT LAW-77-2026 either!
     )
@@ -276,6 +291,21 @@ def test_module_b_cascade_impact_checks_and_entity_change_feed(tmp_path: Path) -
     assert post_impacts[1].affecting_law_id == "LEG-DECREE-9-2024"
 
     # Suspend & verify SUSPENDED_SUPERIOR
+    cmd.enact_law(
+        EnactLawCommand(
+            law_id="LAW-2-2025",
+            law_number="Law 2/2025",
+            title_ar="القانون رقم ٢ لعام ٢٠٢٥",
+            year=2025,
+            instrument_type=InstrumentType.PARLIAMENTARY_LAW,
+            issuing_authority="People's Assembly",
+            effective_from=date(2025, 1, 1),
+            initial_status=LawStatus.ACTIVE,
+            domains=("investment", "tax"),
+            occurred_at=_utc(2025, 1, 1),
+        ),
+        CENTRAL_ADMIN,
+    )
     cmd.transition_law(
         TransitionLawCommand(
             target_law_id="LAW-18-2021",

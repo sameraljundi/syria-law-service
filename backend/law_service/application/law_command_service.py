@@ -17,6 +17,7 @@ from law_service.domain import (
     ConsumerAccessPolicy,
     ConsumerPrincipal,
     EffectiveRange,
+    InstrumentType,
     InvalidStateTransitionError,
     InvalidValueObjectError,
     Law,
@@ -24,6 +25,7 @@ from law_service.domain import (
     LawNotFoundError,
     LawRelation,
     LawStatus,
+    NormHierarchyViolationError,
     RelationType,
     UnitOfWorkPort,
 )
@@ -53,6 +55,33 @@ class LawCommandService:
         for law in laws:
             if law is not None:
                 self._on_law_mutated(law)
+
+    @staticmethod
+    def _resolve_acting_instrument(
+        uow: UnitOfWorkPort,
+        *,
+        target_law: Law,
+        acting_law_id: str,
+        declared_instrument: Optional[InstrumentType],
+        action: str,
+    ) -> InstrumentType:
+        """Verify the acting law exists in storage and return its authoritative instrument type."""
+        if acting_law_id == target_law.id.value:
+            actual_instrument = target_law.instrument_type
+        else:
+            acting_law = uow.laws.get_by_id(acting_law_id)
+            if acting_law is None:
+                raise LawNotFoundError(
+                    f"Acting law '{acting_law_id}' not found for action '{action}'"
+                )
+            actual_instrument = acting_law.instrument_type
+
+        if declared_instrument is not None and declared_instrument != actual_instrument:
+            raise NormHierarchyViolationError(
+                f"Declared acting_instrument '{declared_instrument.value}' does not match "
+                f"stored instrument_type '{actual_instrument.value}' for acting law '{acting_law_id}'"
+            )
+        return actual_instrument
 
     def enact_law(
         self,
@@ -172,6 +201,13 @@ class LawCommandService:
             if law is None:
                 raise LawNotFoundError(f"Target law '{target_id}' not found")
 
+            acting_instrument = self._resolve_acting_instrument(
+                uow,
+                target_law=law,
+                acting_law_id=amending_id,
+                declared_instrument=command.amending_instrument,
+                action="amend_article",
+            )
             new_ver = law.amend_article(
                 article_number=command.article_number,
                 new_text_ar=command.new_text_ar,
@@ -179,7 +215,7 @@ class LawCommandService:
                 title_ar=command.title_ar,
                 title_en=command.title_en,
                 amending_law_id=amending_id,
-                amending_instrument=command.amending_instrument,
+                amending_instrument=acting_instrument,
                 effective_date=command.effective_date,
                 actor_id=principal.consumer_id,
                 occurred_at=command.occurred_at,
@@ -228,10 +264,17 @@ class LawCommandService:
             if law is None:
                 raise LawNotFoundError(f"Target law '{target_id}' not found")
 
+            acting_instrument = self._resolve_acting_instrument(
+                uow,
+                target_law=law,
+                acting_law_id=repealing_id,
+                declared_instrument=command.repealing_instrument,
+                action="repeal_article",
+            )
             cancelled_ver = law.repeal_article(
                 article_number=command.article_number,
                 repealing_law_id=repealing_id,
-                repealing_instrument=command.repealing_instrument,
+                repealing_instrument=acting_instrument,
                 effective_date=command.effective_date,
                 actor_id=principal.consumer_id,
                 occurred_at=command.occurred_at,
@@ -307,9 +350,16 @@ class LawCommandService:
                     raise InvalidStateTransitionError(
                         "SUSPEND requires both `acting_law_id` and `acting_instrument`"
                     )
+                acting_instrument = self._resolve_acting_instrument(
+                    uow,
+                    target_law=law,
+                    acting_law_id=acting_id,
+                    declared_instrument=command.acting_instrument,
+                    action=command.action.value,
+                )
                 law.suspend(
                     acting_law_id=acting_id,
-                    acting_instrument=command.acting_instrument,
+                    acting_instrument=acting_instrument,
                     effective_from=command.effective_date,
                     effective_to=command.effective_to,
                     actor_id=principal.consumer_id,
@@ -322,18 +372,34 @@ class LawCommandService:
                     raise InvalidStateTransitionError(
                         "RESUME requires both `acting_law_id` and `acting_instrument`"
                     )
+                acting_instrument = self._resolve_acting_instrument(
+                    uow,
+                    target_law=law,
+                    acting_law_id=acting_id,
+                    declared_instrument=command.acting_instrument,
+                    action=command.action.value,
+                )
                 law.resume(
                     acting_law_id=acting_id,
-                    acting_instrument=command.acting_instrument,
+                    acting_instrument=acting_instrument,
                     resume_date=command.effective_date,
                     actor_id=principal.consumer_id,
                     occurred_at=command.occurred_at,
                     reason=command.reason,
                 )
             elif command.action == LawAction.CANCEL:
+                resolved_instrument: Optional[InstrumentType] = command.acting_instrument
+                if acting_id is not None:
+                    resolved_instrument = self._resolve_acting_instrument(
+                        uow,
+                        target_law=law,
+                        acting_law_id=acting_id,
+                        declared_instrument=command.acting_instrument,
+                        action=command.action.value,
+                    )
                 law.cancel(
                     repealing_law_id=acting_id,
-                    repealing_instrument=command.acting_instrument,
+                    repealing_instrument=resolved_instrument,
                     effective_date=command.effective_date,
                     actor_id=principal.consumer_id,
                     occurred_at=command.occurred_at,
@@ -346,9 +412,16 @@ class LawCommandService:
                     raise InvalidStateTransitionError(
                         "REPLACE requires both `acting_law_id` and `acting_instrument`"
                     )
+                acting_instrument = self._resolve_acting_instrument(
+                    uow,
+                    target_law=law,
+                    acting_law_id=acting_id,
+                    declared_instrument=command.acting_instrument,
+                    action=command.action.value,
+                )
                 law.replace(
                     superseding_law_id=acting_id,
-                    superseding_instrument=command.acting_instrument,
+                    superseding_instrument=acting_instrument,
                     effective_date=command.effective_date,
                     actor_id=principal.consumer_id,
                     occurred_at=command.occurred_at,

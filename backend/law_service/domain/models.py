@@ -267,6 +267,7 @@ class Law:
             aliases=tuple(aliases),
             _articles=grouped,
         )
+        article_hashes = law.article_hashes_snapshot()
         law._record_event(
             event_type=LifecycleEventType.LAW_CREATED,
             occurred_at=occurred_at,
@@ -275,6 +276,7 @@ class Law:
             from_status=None,
             to_status=initial_status.value,
             reason=reason,
+            metadata={"article_hashes": article_hashes} if article_hashes else {},
         )
         return law
 
@@ -383,6 +385,18 @@ class Law:
                     return True
         return False
 
+    def article_hashes_snapshot(self) -> dict[str, dict[str, str]]:
+        """Deterministic mapping `{article_number: {str(version): content_hash}}` for ledger auditing."""
+        snapshot: dict[str, dict[str, str]] = {}
+        for art_num in sorted(self._articles.keys(), key=article_natural_sort_key):
+            ver_map: dict[str, str] = {}
+            for v in sorted(self._articles[art_num], key=lambda item: item.version):
+                if v.content_hash is not None:
+                    ver_map[str(v.version)] = str(v.content_hash)
+            if ver_map:
+                snapshot[art_num] = ver_map
+        return snapshot
+
     # ── Lifecycle Commands ───────────────────────────────────────────────────
 
     def add_draft_article(
@@ -442,6 +456,7 @@ class Law:
         self.effective_range = new_range
         self.status = new_status
         self.version += 1
+        article_hashes = self.article_hashes_snapshot()
         self._record_event(
             event_type=LifecycleEventType.LAW_SCHEDULED,
             occurred_at=occurred_at,
@@ -450,6 +465,7 @@ class Law:
             from_status=prev.value,
             to_status=new_status.value,
             reason=reason,
+            metadata={"article_hashes": article_hashes} if article_hashes else {},
         )
 
     def activate(
@@ -479,6 +495,7 @@ class Law:
         self.effective_range = new_range
         self.status = new_status
         self.version += 1
+        article_hashes = self.article_hashes_snapshot()
         self._record_event(
             event_type=LifecycleEventType.LAW_ACTIVATED,
             occurred_at=occurred_at,
@@ -487,6 +504,7 @@ class Law:
             from_status=prev.value,
             to_status=new_status.value,
             reason=reason,
+            metadata={"article_hashes": article_hashes} if article_hashes else {},
         )
 
     def amend_article(
@@ -581,6 +599,7 @@ class Law:
             article_number=norm_num,
             article_version=next_ver_num,
             reason=amendment_note or f"Article {norm_num} amended by {norm_amending_id}",
+            metadata={"content_hash": str(new_version.content_hash)},
         )
         return new_version
 
@@ -746,8 +765,12 @@ class Law:
         repealing_instrument: Optional[InstrumentType] = None,
         reason: str = "",
     ) -> None:
-        """Repeal an enacted law (requires `repealing_law_id`) or withdraw a SCHEDULED law."""
+        """Repeal an enacted law (requires `repealing_law_id` & `repealing_instrument`) or withdraw a future SCHEDULED law."""
         prev = self.status
+        withdrawn_before_start = (
+            prev == LawStatus.SCHEDULED
+            and effective_date <= self.effective_range.effective_from
+        )
         new_status = next_law_status(
             self.status,
             LawAction.CANCEL,
@@ -755,16 +778,21 @@ class Law:
             target_instrument=self.instrument_type,
             acting_law_id=repealing_law_id,
             acting_instrument=repealing_instrument,
+            require_acting_law=not withdrawn_before_start,
         )
         norm_repealing = (
             CanonicalLawId(repealing_law_id).value if repealing_law_id is not None else None
         )
-        if prev != LawStatus.SCHEDULED:
+        if not withdrawn_before_start:
             self.effective_range = self.effective_range.close_at(effective_date)
             for art_num, versions in self._articles.items():
                 updated: list[ArticleVersion] = []
                 for v in versions:
-                    if v.status in (ArticleStatus.ACTIVE, ArticleStatus.SUSPENDED) and (
+                    if v.status in (
+                        ArticleStatus.ACTIVE,
+                        ArticleStatus.SUSPENDED,
+                        ArticleStatus.SCHEDULED,
+                    ) and (
                         v.effective_range.effective_to is None
                         or v.effective_range.effective_to > effective_date
                     ):

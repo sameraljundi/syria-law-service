@@ -24,6 +24,7 @@ from law_service.domain import (
     LifecycleEvent,
     UnitOfWorkPort,
     verify_event_chain,
+    verify_law_content_against_events,
 )
 
 
@@ -223,6 +224,19 @@ class DashboardQueryService:
                         expected_start_seq=1,
                         expected_start_prev_hash=GENESIS_HASH,
                     )
+                    events_by_law: dict[str, list[LifecycleEvent]] = {}
+                    for ev in all_events:
+                        events_by_law.setdefault(ev.law_id, []).append(ev)
+                    for law in raw_laws:
+                        law_evs = events_by_law.get(law.id.value, ())
+                        if not law_evs:
+                            continue
+                        art_hashes = {
+                            (art.article_number, art.version): str(art.content_hash)
+                            for art in law.all_article_versions()
+                            if art.content_hash is not None
+                        }
+                        verify_law_content_against_events(law.id.value, art_hashes, law_evs)
                 except AuditChainTamperError as exc:
                     chain_verified = False
                     chain_error = str(exc)

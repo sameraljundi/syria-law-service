@@ -60,6 +60,21 @@ def _setup_mcp_server(tmp_path: Path) -> McpLawServer:
         ),
         central,
     )
+    cmd.enact_law(
+        EnactLawCommand(
+            law_id="LEG-DECREE-9-2024",
+            law_number="Legislative Decree 9/2024",
+            title_ar="المرسوم التشريعي رقم ٩ لعام ٢٠٢٤",
+            year=2024,
+            instrument_type=InstrumentType.LEGISLATIVE_DECREE,
+            issuing_authority="President of the Republic",
+            effective_from=date(2024, 3, 15),
+            initial_status=LawStatus.ACTIVE,
+            domains=("investment", "tax"),
+            occurred_at=_utc(2024, 3, 15),
+        ),
+        central,
+    )
     cmd.amend_article(
         AmendArticleCommand(
             target_law_id="LAW-18-2021",

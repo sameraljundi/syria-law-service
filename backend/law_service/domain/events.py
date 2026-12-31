@@ -250,3 +250,66 @@ def verify_event_chain(
         expected_seq += 1
 
     return True
+
+
+def verify_law_content_against_events(
+    law_id: str,
+    article_hashes: Mapping[tuple[str, int], str],
+    events: Sequence[LifecycleEvent],
+) -> bool:
+    """Verify persisted article content hashes against digests committed in the event ledger.
+
+    Only events that carry content-hash metadata (`article_hashes`, `content_hash`, or
+    `record_change: corrected` `articles_changed` entries) are enforced, so legacy events
+    created before content-hash logging remain valid while all new mutations are tamper-evident.
+    """
+    expected: dict[tuple[str, int], str] = {}
+    for event in sorted(events, key=lambda ev: ev.seq):
+        if event.law_id != law_id:
+            continue
+        meta = event.metadata or {}
+
+        raw_map = meta.get("article_hashes")
+        if isinstance(raw_map, Mapping):
+            for art_num, versions in raw_map.items():
+                if not isinstance(versions, Mapping):
+                    continue
+                norm_art = normalize_article_number(str(art_num))
+                for ver_key, digest in versions.items():
+                    if isinstance(digest, str):
+                        expected[(norm_art, int(ver_key))] = digest.strip().lower()
+
+        raw_single = meta.get("content_hash")
+        if (
+            isinstance(raw_single, str)
+            and event.article_number is not None
+            and event.article_version is not None
+        ):
+            expected[(event.article_number, int(event.article_version))] = raw_single.strip().lower()
+
+        if meta.get("record_change") == "corrected":
+            changed = meta.get("articles_changed")
+            if isinstance(changed, Sequence) and not isinstance(changed, (str, bytes)):
+                for entry in changed:
+                    if isinstance(entry, Mapping) and isinstance(entry.get("after"), str):
+                        art_key = entry.get("article")
+                        if art_key is not None:
+                            norm_art = normalize_article_number(str(art_key))
+                            ver_num = int(entry.get("version", 1))
+                            expected[(norm_art, ver_num)] = entry["after"].strip().lower()
+
+    for (art_num, ver_num), exp_hash in expected.items():
+        actual_hash = article_hashes.get((art_num, ver_num))
+        if actual_hash is None:
+            raise AuditChainTamperError(
+                f"Audit content mismatch on {law_id} Art.{art_num} v{ver_num}: "
+                f"article missing from storage (ledger expects {exp_hash})"
+            )
+        if actual_hash.strip().lower() != exp_hash:
+            raise AuditChainTamperError(
+                f"Audit content mismatch on {law_id} Art.{art_num} v{ver_num}: "
+                f"ledger expects {exp_hash}, storage has {actual_hash}"
+            )
+
+    return True
+
