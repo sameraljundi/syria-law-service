@@ -137,7 +137,7 @@ def test_whoami_catalog_filters_drafts_clearance_and_pagination(tmp_path: Path) 
 
     r_sched = client.get(
         "/v1/laws",
-        params={"status": "scheduled"},
+        params={"status": "scheduled", "as_of": "2026-12-24"},
         headers={"X-API-Key": GOV_FINANCE_KEY},
     )
     assert [i["law_id"] for i in r_sched.json()["items"]] == ["LAW-5-2026"]
