@@ -272,8 +272,6 @@ def collect_jard_candidates(
         if m:
             existing_numbers.add((str(int(m.group(1))), int(m.group(2))))
     queue_dir.mkdir(parents=True, exist_ok=True)
-    for old in queue_dir.glob("*.json"):
-        old.unlink()
     slugs: list[str] = []
     if api_key:
         try:
@@ -296,7 +294,7 @@ def collect_jard_candidates(
         try:
             html = _http_get(url)
             candidate = classify_from_archived_text(parse_decision_page(url, html))
-        except (urllib.error.URLError, ValueError, TimeoutError) as exc:
+        except (urllib.error.URLError, ValueError, TimeoutError):
             continue
         if candidate.law_id in existing or (candidate.number, candidate.year) in existing_numbers:
             continue
@@ -331,8 +329,15 @@ def collect_jard_candidates(
                     "Jard filed the same number/year as both presidential and legislative; resolve from archived text."
                 )
         for cand in group:
-            collected.append(cand)
             out = queue_dir / f"{cand.slug}.json"
+            if out.exists():
+                try:
+                    existing_item = json.loads(out.read_text(encoding="utf-8"))
+                    if existing_item.get("review_status") in {"approved", "rejected", "enacted"}:
+                        continue
+                except (ValueError, OSError):
+                    pass
+            collected.append(cand)
             out.write_text(json.dumps(cand.to_dict(), ensure_ascii=False, indent=2), encoding="utf-8")
     return collected
 
@@ -341,11 +346,19 @@ def approve_and_enact(
     *,
     queue_file: Path,
     sqlite_db: Path,
+    reviewer: str = "",
 ) -> dict[str, Any]:
-    """Enact one reviewed Jard decree through the existing write path."""
+    """Enact one explicitly reviewed & approved Jard decree through the existing write path."""
     payload = json.loads(queue_file.read_text(encoding="utf-8"))
-    if payload.get("review_status") not in {"approved", "pending_review"}:
-        raise RuntimeError(f"Queue item is not reviewable: {payload.get('review_status')}")
+    status = payload.get("review_status")
+    if status != "approved":
+        raise RuntimeError(
+            f"Refusing to enact queue item with review_status={status!r}; "
+            "a human reviewer must set review_status to 'approved' after verifying against the Official Gazette."
+        )
+    reviewer_id = reviewer.strip() or str(payload.get("reviewed_by") or "").strip()
+    if not reviewer_id:
+        raise RuntimeError("Refusing to enact without reviewer identification (pass --reviewer or set reviewed_by).")
     text = payload.get("archived_text") or ""
     if "المادة" not in text and "مادة" not in text:
         raise RuntimeError("Refusing to enact Jard text without المادة article headings")
@@ -367,6 +380,27 @@ def approve_and_enact(
         authority = "President of the Republic"
     signing = payload.get("signing_date") or payload.get("publication_date")
     effective = date.fromisoformat(signing) if signing else date(year, 1, 1)
+    # Build and validate PreparedLaw BEFORE writing to the database so approval cannot crash half-way.
+    prepared = PreparedLaw(
+        law_id=law_id,
+        law_number=law_number,
+        title_ar=payload.get("title_ar") or law_number,
+        year=year,
+        instrument_type=inst,
+        issuing_authority=authority,
+        effective_from=effective,
+        effective_to=None,
+        date_precision="day" if signing else "year",
+        articles=split.articles,
+        unsplit=split.unsplit,
+        aliases=(),
+        keywords=(),
+        body=body,
+        source_path=str(queue_file),
+        source_tag="jard",
+        page_active=True,
+    )
+    now_utc = datetime.now(timezone.utc)
     cmd = LawCommandService(lambda: SqliteUnitOfWork(sqlite_db))
     cmd.enact_law(
         EnactLawCommand(
@@ -388,39 +422,24 @@ def approve_and_enact(
                 f"source_sha256:{hashlib.sha256(queue_file.read_bytes()).hexdigest()}",
                 f"jard_url:{payload.get('jard_url', '')}",
                 f"original_source:{payload.get('original_source_url', '')}",
+                f"reviewed_by:{reviewer_id}",
                 *(("unsplit",) if split.unsplit else ()),
             ),
             aliases=(payload.get("title_ar") or law_number,),
-            reason=f"Reviewed Jard ingest from {payload.get('jard_url')}",
-            occurred_at=datetime.now(timezone.utc),
+            reason=f"Reviewed Jard ingest ({reviewer_id}) from {payload.get('jard_url')}",
+            occurred_at=now_utc,
         ),
         _CENTRAL,
     )
-    prepared = PreparedLaw(
-        law_id=law_id,
-        law_number=law_number,
-        title_ar=payload.get("title_ar") or law_number,
-        year=year,
-        instrument_type=inst,
-        issuing_authority=authority,
-        effective_from=effective,
-        date_precision="day" if signing else "year",
-        articles=split.articles,
-        unsplit=split.unsplit,
-        aliases=(),
-        keywords=(),
-        body=body,
-        source_path=str(queue_file),
-        source_tag="jard",
-        page_active=True,
-    )
-    report = IngestReport(started_at=datetime.now(timezone.utc).isoformat())
+    report = IngestReport(started_at=now_utc.isoformat())
     write_amendment_links(
         [prepared],
         uow_factory=lambda: SqliteUnitOfWork(sqlite_db),
         report=report,
     )
     payload["review_status"] = "enacted"
+    payload["reviewed_by"] = reviewer_id
+    payload["reviewed_at"] = now_utc.isoformat()
     queue_file.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
     return {"law_id": law_id, "relations_written": report.relations_written}
 

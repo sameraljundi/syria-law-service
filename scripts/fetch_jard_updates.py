@@ -73,11 +73,27 @@ def main(argv: list[str] | None = None) -> int:
         default="",
         help="Optional YYYY-MM-DD cutoff; defaults to the latest ingested decree date",
     )
+    parser.add_argument(
+        "--reviewer",
+        default="",
+        help="Required human reviewer ID when approving a verified Gazette-matched item",
+    )
     args = parser.parse_args(argv)
 
     db_path = Path(args.sqlite_db)
     if args.approve:
-        result = approve_and_enact(queue_file=Path(args.approve), sqlite_db=db_path)
+        if not args.reviewer.strip():
+            print(
+                "Refusing --approve without --reviewer: Jard posts require explicit human "
+                "verification against the Official Gazette before enacting.",
+                file=sys.stderr,
+            )
+            return 2
+        result = approve_and_enact(
+            queue_file=Path(args.approve),
+            sqlite_db=db_path,
+            reviewer=args.reviewer.strip(),
+        )
         print(json.dumps(result, ensure_ascii=False, indent=2))
         return 0
 
