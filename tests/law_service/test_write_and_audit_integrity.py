@@ -335,3 +335,291 @@ def test_direct_db_article_text_edit_breaks_chain_verified(tmp_path: Path) -> No
 
     hist_after = qry.get_law_history("LAW-1-2024", CENTRAL)
     assert hist_after is not None and hist_after.chain_verified is False
+
+
+# ── Gap A: Citation warnings for amended laws and missing/doubtful text ──────
+
+
+def test_citation_check_warns_on_missing_body_doubtful_scan_and_quoted_articles(
+    tmp_path: Path,
+) -> None:
+    from law_service.domain import CitationRef, ImpactStatus
+
+    _, cmd, qry, _ = _init_services(tmp_path)
+    for law_id, keywords, art_num in (
+        ("LAW-1-1950", ("unsplit", "missing_body"), "unsplit"),
+        ("LAW-2-2025", ("text_from_scan", "scan_text_doubtful"), "1"),
+        ("LAW-3-1976", ("quoted_articles", "quoted_article:17مكرر"), "17مكرر"),
+    ):
+        cmd.enact_law(
+            EnactLawCommand(
+                law_id=law_id,
+                law_number=law_id,
+                title_ar=f"تشريع {law_id}",
+                year=int(law_id[-4:]),
+                instrument_type=InstrumentType.PARLIAMENTARY_LAW,
+                issuing_authority="People's Assembly",
+                effective_from=date(int(law_id[-4:]), 1, 1),
+                initial_status=LawStatus.ACTIVE,
+                keywords=keywords,
+                articles=(DraftArticleInput(article_number=art_num, text_ar="نص تجريبي."),),
+                occurred_at=_utc(2026, 1, 1),
+            ),
+            CENTRAL,
+        )
+
+    missing_whole = qry.verify_citation(CitationRef(law_id="LAW-1-1950"), date(2026, 12, 24))
+    assert missing_whole.status == ImpactStatus.ALIGNED
+    assert missing_whole.needs_legal_review is True
+    assert "Missing text" in missing_whole.detail
+
+    missing_art = qry.verify_citation(
+        CitationRef(law_id="LAW-1-1950", article_number="unsplit"), date(2026, 12, 24)
+    )
+    assert missing_art.needs_legal_review is True
+    assert "Missing text" in missing_art.detail
+
+    doubtful = qry.verify_citation(CitationRef(law_id="LAW-2-2025"), date(2026, 12, 24))
+    assert doubtful.needs_legal_review is True
+    assert "Doubtful scan text" in doubtful.detail
+
+    quoted = qry.verify_citation(
+        CitationRef(law_id="LAW-3-1976", article_number="17مكرر"), date(2026, 12, 24)
+    )
+    assert quoted.needs_legal_review is True
+    assert "quotes text" in quoted.detail
+
+
+def test_citation_check_warns_on_unconfirmed_and_confirmed_amendment_links(tmp_path: Path) -> None:
+    from law_service.domain import CitationRef, ImpactStatus, LawRelation, RelationType
+
+    db_path, cmd, qry, _ = _init_services(tmp_path)
+    _enact(cmd, "LAW-1-2000", year=2000, effective_from=date(2000, 1, 1))
+    _enact(cmd, "LAW-2-2010", year=2010, effective_from=date(2010, 1, 1))
+    _enact(cmd, "LAW-3-2015", year=2015, effective_from=date(2015, 1, 1))
+    _enact(cmd, "LAW-4-2020", year=2020, effective_from=date(2020, 1, 1))
+
+    with SqliteUnitOfWork(db_path) as uow:
+        uow.relations.add_relation(
+            LawRelation(
+                source_law_id="LAW-2-2010",
+                target_law_id="LAW-1-2000",
+                relation_type=RelationType.AMENDS,
+                effective_date=date(2010, 1, 1),
+                target_articles=("2",),
+                note="unconfirmed ingested amendment/repeal/reference link",
+            )
+        )
+        uow.relations.add_relation(
+            LawRelation(
+                source_law_id="LAW-4-2020",
+                target_law_id="LAW-3-2015",
+                relation_type=RelationType.AMENDS,
+                effective_date=date(2020, 1, 1),
+                target_articles=("1",),
+                note="confirmed by the authority",
+            )
+        )
+        uow.commit()
+
+    # Unconfirmed AMENDS link warns even when citing article 1 (not in regex target_articles)
+    unconf_art = qry.verify_citation(
+        CitationRef(law_id="LAW-1-2000", article_number="1"), date(2026, 12, 24)
+    )
+    assert unconf_art.status == ImpactStatus.ALIGNED
+    assert unconf_art.needs_legal_review is True
+    assert unconf_art.affecting_law_id == "LAW-2-2010"
+
+    # Confirmed but unconsolidated AMENDS link escalates to AMENDED_SUPERIOR
+    conf_art = qry.verify_citation(
+        CitationRef(law_id="LAW-3-2015", article_number="1"), date(2026, 12, 24)
+    )
+    assert conf_art.status == ImpactStatus.AMENDED_SUPERIOR
+    assert conf_art.needs_legal_review is True
+    assert conf_art.affecting_law_id == "LAW-4-2020"
+
+
+# ── Gap B: Constitution repeal edge cases ────────────────────────────────────
+
+
+def test_constitution_cannot_be_repealed_by_self_draft_or_without_acting_constitution(
+    tmp_path: Path,
+) -> None:
+    _, cmd, qry, _ = _init_services(tmp_path)
+    _enact(
+        cmd,
+        "CONST-2012",
+        instrument=InstrumentType.CONSTITUTION,
+        year=2012,
+        effective_from=date(2012, 2, 27),
+    )
+
+    # Edge Case 1: Self-repeal is forbidden
+    with pytest.raises(InvalidStateTransitionError, match="itself"):
+        cmd.transition_law(
+            TransitionLawCommand(
+                target_law_id="CONST-2012",
+                action=LawAction.CANCEL,
+                effective_date=date(2026, 1, 1),
+                acting_law_id="CONST-2012",
+                acting_instrument=InstrumentType.CONSTITUTION,
+                occurred_at=_utc(2026, 1, 1),
+            ),
+            CENTRAL,
+        )
+
+    # Edge Case 2a: Draft constitution cannot supersede an active constitution on enactment
+    with pytest.raises(InvalidStateTransitionError, match="ACTIVE"):
+        cmd.enact_law(
+            EnactLawCommand(
+                law_id="CONST-2026",
+                law_number="CONST-2026",
+                title_ar="مسودة دستور",
+                year=2026,
+                instrument_type=InstrumentType.CONSTITUTION,
+                issuing_authority="Constitutional Committee",
+                effective_from=date(2026, 6, 1),
+                initial_status=LawStatus.DRAFT,
+                supersedes_law_id="CONST-2012",
+                articles=(DraftArticleInput(article_number="1", text_ar="المادة الأولى."),),
+                occurred_at=_utc(2026, 1, 1),
+            ),
+            CENTRAL,
+        )
+
+    # Edge Case 2b: Draft constitution cannot be passed as acting_law_id to cancel CONST-2012
+    _enact(
+        cmd,
+        "CONST-2026",
+        instrument=InstrumentType.CONSTITUTION,
+        year=2026,
+        effective_from=date(2026, 6, 1),
+        status=LawStatus.DRAFT,
+    )
+    with pytest.raises(InvalidStateTransitionError, match="not in force"):
+        cmd.transition_law(
+            TransitionLawCommand(
+                target_law_id="CONST-2012",
+                action=LawAction.CANCEL,
+                effective_date=date(2026, 6, 1),
+                acting_law_id="CONST-2026",
+                acting_instrument=InstrumentType.CONSTITUTION,
+                occurred_at=_utc(2026, 6, 1),
+            ),
+            CENTRAL,
+        )
+
+    # Edge Case 3: Even a SCHEDULED constitution cannot be withdrawn without an active constitution
+    _enact(
+        cmd,
+        "CONST-2028",
+        instrument=InstrumentType.CONSTITUTION,
+        year=2028,
+        effective_from=date(2028, 1, 1),
+        status=LawStatus.SCHEDULED,
+    )
+    with pytest.raises(InvalidStateTransitionError, match="acting_law_id"):
+        cmd.transition_law(
+            TransitionLawCommand(
+                target_law_id="CONST-2028",
+                action=LawAction.CANCEL,
+                effective_date=date(2027, 1, 1),
+                occurred_at=_utc(2027, 1, 1),
+            ),
+            CENTRAL,
+        )
+
+    # Original constitution must still be ACTIVE
+    live = qry.get_law_as_of("CONST-2012", date(2026, 12, 24), CENTRAL)
+    assert live is not None and live.status_as_of == LawStatus.ACTIVE
+
+
+# ── Gap C: Audit catches tampered wording in the 1,999 published laws ────────
+
+
+def test_published_corpus_article_tamper_is_caught_with_and_without_forged_hash(
+    tmp_path: Path,
+) -> None:
+    import shutil
+
+    src_db = Path(__file__).resolve().parents[2] / "data" / "national_law_service.sqlite"
+    if not src_db.is_file():
+        pytest.skip("Unpacked published SQLite DB not present")
+
+    copy_db = tmp_path / "published_copy.sqlite"
+    shutil.copy2(src_db, copy_db)
+
+    uow_factory = lambda: SqliteUnitOfWork(copy_db)
+    qry = LawQueryService(uow_factory)
+    # Use cache_laws=True to match production container behavior
+    dash = DashboardQueryService(uow_factory, cache_laws=True)
+
+    # Warm cache and verify clean baseline
+    assert dash.summary(CENTRAL).chain_verified is True
+
+    conn = sqlite3.connect(str(copy_db))
+    try:
+        law_id, art_num, ver, orig_text, orig_hash = conn.execute(
+            "SELECT law_id, article_number, version, text_ar, content_hash "
+            "FROM law_article_versions ORDER BY law_id, article_number, version LIMIT 1"
+        ).fetchone()
+    finally:
+        conn.close()
+
+    assert qry.get_law_history(law_id, CENTRAL).chain_verified is True
+
+    # Mode 1: Edit text_ar ONLY (leaving stale content_hash) while cache is warm
+    conn = sqlite3.connect(str(copy_db))
+    try:
+        conn.execute(
+            "UPDATE law_article_versions SET text_ar = ? WHERE law_id = ? AND article_number = ? AND version = ?",
+            (orig_text + " (معدّل)", law_id, art_num, ver),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    summary_stale_hash = dash.summary(CENTRAL)
+    assert summary_stale_hash.chain_verified is False
+    assert summary_stale_hash.chain_error is not None
+    assert qry.get_law_history(law_id, CENTRAL).chain_verified is False
+
+    # Mode 2: Edit BOTH text_ar and content_hash (forging matching row hash)
+    forged_text = orig_text + " (مزوّر)"
+    forged_hash = str(
+        ContentHash.for_article(
+            law_id=law_id,
+            article_number=art_num,
+            version=ver,
+            text_ar=forged_text,
+        )
+    )
+    conn = sqlite3.connect(str(copy_db))
+    try:
+        conn.execute(
+            "UPDATE law_article_versions SET text_ar = ?, content_hash = ? WHERE law_id = ? AND article_number = ? AND version = ?",
+            (forged_text, forged_hash, law_id, art_num, ver),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    summary_forged = dash.summary(CENTRAL)
+    assert summary_forged.chain_verified is False
+    assert law_id in (summary_forged.chain_error or "")
+    assert qry.get_law_history(law_id, CENTRAL).chain_verified is False
+
+    # Mode 3: Restore original row -> audit returns True again
+    conn = sqlite3.connect(str(copy_db))
+    try:
+        conn.execute(
+            "UPDATE law_article_versions SET text_ar = ?, content_hash = ? WHERE law_id = ? AND article_number = ? AND version = ?",
+            (orig_text, orig_hash, law_id, art_num, ver),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+    assert dash.summary(CENTRAL).chain_verified is True
+    assert qry.get_law_history(law_id, CENTRAL).chain_verified is True
+

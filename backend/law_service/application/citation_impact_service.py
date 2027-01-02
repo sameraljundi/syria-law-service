@@ -7,6 +7,7 @@ from typing import Callable, Optional, Sequence
 from law_service.application.repeal_notice import RepealNoticeBuilder
 from law_service.domain import (
     DEFAULT_PUBLIC_PRINCIPAL,
+    AmbiguousLawNameError,
     CitationRef,
     ConsumerAccessPolicy,
     ConsumerPrincipal,
@@ -16,6 +17,7 @@ from law_service.domain import (
     LawRepositoryPort,
     UnitOfWorkPort,
 )
+from law_service.infrastructure.retrieval.alias_index import find_laws
 
 
 class CitationImpactService:
@@ -30,16 +32,20 @@ class CitationImpactService:
         repo: LawRepositoryPort,
         principal: ConsumerPrincipal,
     ) -> Optional[Law]:
+        def _can_read(candidate: Law) -> bool:
+            return ConsumerAccessPolicy.can_read_law(principal, candidate, include_drafts=False)
+
         law = repo.get_by_id(law_id_or_alias)
-        if law is None:
-            resolved_id = repo.resolve_alias(law_id_or_alias)
-            if resolved_id:
-                law = repo.get_by_id(resolved_id)
-        if law is None:
-            return None
-        if not ConsumerAccessPolicy.can_read_law(principal, law, include_drafts=False):
-            return None
-        return law
+        if law is not None:
+            return law if _can_read(law) else None
+
+        readable = [candidate for candidate in find_laws(law_id_or_alias, repo) if _can_read(candidate)]
+        if len(readable) > 1:
+            law_ids = ", ".join(sorted(candidate.id.value for candidate in readable))
+            raise AmbiguousLawNameError(
+                f"'{law_id_or_alias}' belongs to more than one law: {law_ids}. Use the full ID."
+            )
+        return readable[0] if readable else None
 
     def verify_citation(
         self,

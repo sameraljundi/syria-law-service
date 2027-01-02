@@ -166,6 +166,11 @@ def _changed_articles(before: Law, after: Law) -> dict[str, Any]:
 
     return {
         "articles_added": [number for number in new if number not in old],
+        "article_hashes_added": {
+            number: str(article.content_hash)
+            for number, article in new.items()
+            if number not in old and article.content_hash is not None
+        },
         "articles_removed": [number for number in old if number not in new],
         "articles_changed": [
             {

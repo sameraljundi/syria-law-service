@@ -112,7 +112,14 @@ def test_stored_status_is_unchanged_and_citations_need_review(container) -> None
     flagged = container.query_service.verify_citation(CitationRef(law_id="LAW-1-1959"), TODAY)
     assert flagged.status == ImpactStatus.ALIGNED
     assert flagged.needs_legal_review and flagged.repeal_notice is not None
-    clean = container.query_service.verify_citation(CitationRef(law_id="LAW-3-1961"), TODAY)
+
+    amended = container.query_service.verify_citation(CitationRef(law_id="LAW-3-1961"), TODAY)
+    assert amended.status == ImpactStatus.ALIGNED
+    assert amended.needs_legal_review and amended.repeal_notice is None
+    assert amended.affecting_law_id == "LAW-10-2010"
+    assert "Amendment not confirmed" in amended.detail
+
+    clean = container.query_service.verify_citation(CitationRef(law_id="LAW-10-2010"), TODAY)
     assert not clean.needs_legal_review and clean.repeal_notice is None
 
 

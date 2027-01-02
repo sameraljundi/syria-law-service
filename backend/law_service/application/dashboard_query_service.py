@@ -202,10 +202,21 @@ class DashboardQueryService:
         allow_drafts = self._allow_drafts(caller, include_drafts=True)
 
         with self._uow_factory() as uow:
-            raw_laws = self._load_laws(
-                uow,
-                include_drafts=allow_drafts,
-            )
+            chain_verified = True
+            chain_error: Optional[str] = None
+            raw_laws: list[Law] = []
+            try:
+                raw_laws = self._load_laws(
+                    uow,
+                    include_drafts=allow_drafts,
+                )
+            except Exception as exc:
+                if "content_hash mismatch" in str(exc):
+                    chain_verified = False
+                    chain_error = str(exc)
+                else:
+                    raise
+
             visible_laws = [
                 law
                 for law in raw_laws
@@ -213,34 +224,28 @@ class DashboardQueryService:
             ]
 
             tip_seq, tip_hash = uow.ledger.get_tip()
-            chain_verified = True
-            chain_error: Optional[str] = None
             all_events: list[LifecycleEvent] = []
 
             if tip_seq > 0:
                 all_events = uow.ledger.list_events_since(0, limit=tip_seq)
-                try:
-                    verify_event_chain(
-                        all_events,
-                        expected_start_seq=1,
-                        expected_start_prev_hash=GENESIS_HASH,
-                    )
-                    events_by_law: dict[str, list[LifecycleEvent]] = {}
-                    for ev in all_events:
-                        events_by_law.setdefault(ev.law_id, []).append(ev)
-                    for law in raw_laws:
-                        law_evs = events_by_law.get(law.id.value, ())
-                        if not law_evs:
-                            continue
-                        art_hashes = {
-                            (art.article_number, art.version): str(art.content_hash)
-                            for art in law.all_article_versions()
-                            if art.content_hash is not None
-                        }
-                        verify_law_content_against_events(law.id.value, art_hashes, law_evs)
-                except AuditChainTamperError as exc:
-                    chain_verified = False
-                    chain_error = str(exc)
+                if chain_verified:
+                    try:
+                        verify_event_chain(
+                            all_events,
+                            expected_start_seq=1,
+                            expected_start_prev_hash=GENESIS_HASH,
+                        )
+                        events_by_law: dict[str, list[LifecycleEvent]] = {}
+                        for ev in all_events:
+                            events_by_law.setdefault(ev.law_id, []).append(ev)
+                        live_hashes = uow.laws.read_verified_article_hashes()
+                        for law_id, law_evs in events_by_law.items():
+                            verify_law_content_against_events(
+                                law_id, live_hashes.get(law_id, {}), law_evs
+                            )
+                    except AuditChainTamperError as exc:
+                        chain_verified = False
+                        chain_error = str(exc)
 
         by_current_status: Counter[str] = Counter()
         by_status_as_of: Counter[str] = Counter()

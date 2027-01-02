@@ -9,6 +9,7 @@ from law_service.domain import (
     AuditChainTamperError,
     AuditLedgerPort,
     CanonicalLawId,
+    ContentHash,
     InstrumentType,
     Law,
     LawRelation,
@@ -17,6 +18,7 @@ from law_service.domain import (
     LifecycleEvent,
     RelationRepositoryPort,
     TemporalOverlapError,
+    normalize_article_number,
 )
 from law_service.infrastructure.persistence.mappers import (
     build_aliases_for_law,
@@ -273,6 +275,55 @@ class PostgresLawRepository(LawRepositoryPort):
             loaded = self.get_by_id(str(r["id"]))
             if loaded is not None:
                 out.append(loaded)
+        return out
+
+    def read_verified_article_hashes(
+        self,
+        law_id: Optional[str] = None,
+    ) -> dict[str, dict[tuple[str, int], str]]:
+        with self._dict_cursor() as cur:
+            if law_id is not None:
+                cid = CanonicalLawId(law_id).value
+                cur.execute(
+                    """
+                    SELECT law_id, article_number, version, text_ar, text_en, content_hash
+                    FROM law_article_versions
+                    WHERE law_id = %s
+                    ORDER BY law_id ASC, article_number ASC, version ASC
+                    """,
+                    (cid,),
+                )
+            else:
+                cur.execute(
+                    """
+                    SELECT law_id, article_number, version, text_ar, text_en, content_hash
+                    FROM law_article_versions
+                    ORDER BY law_id ASC, article_number ASC, version ASC
+                    """
+                )
+            rows = cur.fetchall()
+
+        out: dict[str, dict[tuple[str, int], str]] = {}
+        for row in rows:
+            lid = CanonicalLawId(str(row["law_id"])).value
+            art_num = normalize_article_number(str(row["article_number"]))
+            ver = int(row["version"])
+            actual = str(
+                ContentHash.for_article(
+                    law_id=lid,
+                    article_number=art_num,
+                    version=ver,
+                    text_ar=str(row["text_ar"]),
+                    text_en=row["text_en"],
+                )
+            )
+            stored = str(row["content_hash"] or "").strip().lower()
+            if stored and stored != actual:
+                raise AuditChainTamperError(
+                    f"Article content_hash mismatch on {lid} Art.{art_num} v{ver}: "
+                    f"stored {stored}, computed {actual}"
+                )
+            out.setdefault(lid, {})[(art_num, ver)] = actual
         return out
 
     def save(self, law: Law) -> None:

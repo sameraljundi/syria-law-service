@@ -413,9 +413,23 @@ class LawQueryService(NationalLawPort):
         allow_drafts = bool(caller.is_write_authority and caller.can_view_drafts)
 
         with self._uow_factory() as uow:
-            law = self._resolve_readable_law(
-                law_id, uow.laws, caller, include_drafts=allow_drafts
-            )
+            try:
+                law = self._resolve_readable_law(
+                    law_id, uow.laws, caller, include_drafts=allow_drafts
+                )
+            except Exception as exc:
+                if "content_hash mismatch" not in str(exc):
+                    raise
+                law_events = uow.ledger.get_events_for_law(law_id)
+                relations = uow.relations.get_relations_for_law(law_id)
+                return LawHistoryView(
+                    law_id=law_id,
+                    law_number=law_id,
+                    current_status=LawStatus.ACTIVE,
+                    events=tuple(law_events),
+                    relations=tuple(relations),
+                    chain_verified=False,
+                )
             if law is None:
                 return None
 
@@ -434,12 +448,10 @@ class LawQueryService(NationalLawPort):
                         expected_start_seq=1,
                         expected_start_prev_hash=GENESIS_HASH,
                     )
-                    art_hashes = {
-                        (art.article_number, art.version): str(art.content_hash)
-                        for art in law.all_article_versions()
-                        if art.content_hash is not None
-                    }
-                    verify_law_content_against_events(law.id.value, art_hashes, law_events)
+                    live_hashes = uow.laws.read_verified_article_hashes(law.id.value)
+                    verify_law_content_against_events(
+                        law.id.value, live_hashes.get(law.id.value, {}), law_events
+                    )
                 except AuditChainTamperError:
                     chain_ok = False
 
