@@ -426,7 +426,7 @@ def filename_aliases(path: Path, title_ar: str) -> tuple[str, ...]:
     # Named codes only for the instrument itself, not later amending titles.
     blob = f"{title_ar} {stem}"
     if not amending:
-        if "القانون المدني" in blob or stem.endswith("المدني"):
+        if "القانون المدني" in blob:
             aliases.append("القانون المدني")
         if "قانون الإدارة المحلية" in blob:
             aliases.append("قانون الإدارة المحلية")
