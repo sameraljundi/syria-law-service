@@ -259,15 +259,26 @@ def verify_law_content_against_events(
 ) -> bool:
     """Verify persisted article content hashes against digests committed in the event ledger.
 
-    Only events that carry content-hash metadata (`article_hashes`, `content_hash`, or
-    `record_change: corrected` `articles_changed` entries) are enforced, so legacy events
-    created before content-hash logging remain valid while all new mutations are tamper-evident.
+    Uses both explicit content-hash metadata (`article_hashes`, `content_hash`,
+    `record_change: corrected` entries) and the published baseline digest index keyed
+    by `event_hash` for legacy events `#1..#1999`. When a full snapshot has been
+    established, unexpected extra article rows injected directly into storage are also
+    rejected.
     """
+    from law_service.domain.baseline_hashes import baseline_article_hashes
+
     expected: dict[tuple[str, int], str] = {}
+    has_full_snapshot = False
     for event in sorted(events, key=lambda ev: ev.seq):
         if event.law_id != law_id:
             continue
         meta = event.metadata or {}
+
+        base_map = baseline_article_hashes(event.event_hash)
+        if base_map is not None:
+            for key, digest in base_map.items():
+                expected[key] = digest
+            has_full_snapshot = True
 
         raw_map = meta.get("article_hashes")
         if isinstance(raw_map, Mapping):
@@ -278,6 +289,7 @@ def verify_law_content_against_events(
                 for ver_key, digest in versions.items():
                     if isinstance(digest, str):
                         expected[(norm_art, int(ver_key))] = digest.strip().lower()
+            has_full_snapshot = True
 
         raw_single = meta.get("content_hash")
         if (
@@ -287,7 +299,18 @@ def verify_law_content_against_events(
         ):
             expected[(event.article_number, int(event.article_version))] = raw_single.strip().lower()
 
+        if meta.get("record_change") == "withdrawn":
+            expected.clear()
+            has_full_snapshot = False
+
         if meta.get("record_change") == "corrected":
+            removed = meta.get("articles_removed")
+            if isinstance(removed, Sequence) and not isinstance(removed, (str, bytes)):
+                for art_key in removed:
+                    norm_art = normalize_article_number(str(art_key))
+                    for existing_key in [k for k in expected if k[0] == norm_art]:
+                        expected.pop(existing_key, None)
+
             changed = meta.get("articles_changed")
             if isinstance(changed, Sequence) and not isinstance(changed, (str, bytes)):
                 for entry in changed:
@@ -297,6 +320,13 @@ def verify_law_content_against_events(
                             norm_art = normalize_article_number(str(art_key))
                             ver_num = int(entry.get("version", 1))
                             expected[(norm_art, ver_num)] = entry["after"].strip().lower()
+
+            added_hashes = meta.get("article_hashes_added")
+            if isinstance(added_hashes, Mapping):
+                for art_key, digest in added_hashes.items():
+                    if isinstance(digest, str):
+                        norm_art = normalize_article_number(str(art_key))
+                        expected[(norm_art, 1)] = digest.strip().lower()
 
     for (art_num, ver_num), exp_hash in expected.items():
         actual_hash = article_hashes.get((art_num, ver_num))
@@ -309,6 +339,15 @@ def verify_law_content_against_events(
             raise AuditChainTamperError(
                 f"Audit content mismatch on {law_id} Art.{art_num} v{ver_num}: "
                 f"ledger expects {exp_hash}, storage has {actual_hash}"
+            )
+
+    if has_full_snapshot:
+        unexpected = sorted(set(article_hashes.keys()) - set(expected.keys()))
+        if unexpected:
+            art_num, ver_num = unexpected[0]
+            raise AuditChainTamperError(
+                f"Audit content mismatch on {law_id} Art.{art_num} v{ver_num}: "
+                "unexpected article version in storage not recorded in the ledger"
             )
 
     return True

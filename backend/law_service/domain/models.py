@@ -543,6 +543,7 @@ class Law:
             self.status,
             LawAction.AMEND,
             has_amendments=True,
+            target_law_id=self.id.value,
             target_instrument=self.instrument_type,
             acting_law_id=amending_law_id,
             acting_instrument=amending_instrument,
@@ -635,6 +636,7 @@ class Law:
             self.status,
             LawAction.AMEND,
             has_amendments=True,
+            target_law_id=self.id.value,
             target_instrument=self.instrument_type,
             acting_law_id=repealing_law_id,
             acting_instrument=repealing_instrument,
@@ -699,6 +701,7 @@ class Law:
             self.status,
             LawAction.SUSPEND,
             has_amendments=self.has_amendments,
+            target_law_id=self.id.value,
             target_instrument=self.instrument_type,
             acting_law_id=acting_law_id,
             acting_instrument=acting_instrument,
@@ -738,6 +741,7 @@ class Law:
             self.status,
             LawAction.RESUME,
             has_amendments=self.has_amendments,
+            target_law_id=self.id.value,
             target_instrument=self.instrument_type,
             acting_law_id=acting_law_id,
             acting_instrument=acting_instrument,
@@ -780,20 +784,26 @@ class Law:
         repealing_instrument: Optional[InstrumentType] = None,
         reason: str = "",
     ) -> None:
-        """Repeal an enacted law (requires `repealing_law_id` & `repealing_instrument`) or withdraw a future SCHEDULED law."""
+        """Repeal an enacted law (requires `repealing_law_id` & `repealing_instrument`) or withdraw a future SCHEDULED non-constitutional law."""
         prev = self.status
         withdrawn_before_start = (
             prev == LawStatus.SCHEDULED
             and effective_date <= self.effective_range.effective_from
         )
+        requires_acting = (
+            True
+            if self.instrument_type == InstrumentType.CONSTITUTION
+            else not withdrawn_before_start
+        )
         new_status = next_law_status(
             self.status,
             LawAction.CANCEL,
             has_amendments=self.has_amendments,
+            target_law_id=self.id.value,
             target_instrument=self.instrument_type,
             acting_law_id=repealing_law_id,
             acting_instrument=repealing_instrument,
-            require_acting_law=not withdrawn_before_start,
+            require_acting_law=requires_acting,
         )
         norm_repealing = (
             CanonicalLawId(repealing_law_id).value if repealing_law_id is not None else None
@@ -853,6 +863,7 @@ class Law:
             self.status,
             LawAction.REPLACE,
             has_amendments=self.has_amendments,
+            target_law_id=self.id.value,
             target_instrument=self.instrument_type,
             acting_law_id=superseding_law_id,
             acting_instrument=superseding_instrument,
@@ -958,6 +969,34 @@ class Law:
             out.extend(self._articles[art_num])
         return out
 
+    def _citation_text_warning(self, article_number: Optional[str] = None) -> Optional[str]:
+        """Return a warning when the recorded text cannot confirm wording without checking the Gazette."""
+        kws = set(self.keywords)
+        if self.text_status == TextStatus.MISSING_BODY:
+            return (
+                f"Missing text: law {self.id.value} has no recorded body text; "
+                "verify against the Official Gazette."
+            )
+        if self.text_status == TextStatus.OCR_DOUBTFUL:
+            return (
+                f"Doubtful scan text: recorded text of {self.id.value} may contain OCR errors; "
+                "verify against the Official Gazette."
+            )
+        if article_number is not None and f"quoted_article:{article_number}" in kws:
+            return (
+                f"Article {article_number} of {self.id.value} quotes text modifying another law; "
+                "verify the target law."
+            )
+        if (article_number is None and "broken_letters" in kws) or (
+            article_number is not None
+            and (
+                f"broken_letters_article:{article_number}" in kws
+                or ("broken_letters" in kws and "unsplit" in kws)
+            )
+        ):
+            return f"Broken scan characters on {self.id.value}; verify against the Official Gazette."
+        return None
+
     def evaluate_citation_impact(self, ref: CitationRef, as_of: date) -> ImpactCheckResult:
         """Evaluate whether a downstream citation / Entity Admin Decree anchor remains aligned on `as_of`."""
         law_st = self.status_as_of(as_of)
@@ -1002,8 +1041,9 @@ class Law:
 
         # Whole-law citation (no specific article)
         if ref.article_number is None:
+            text_warning = self._citation_text_warning(None)
             if ref.pinned_version is not None:
-                if self.version > ref.pinned_version:
+                if law_st == LawStatus.MODIFIED and self.version > ref.pinned_version:
                     return ImpactCheckResult(
                         citation=ref,
                         status=ImpactStatus.AMENDED_SUPERIOR,
@@ -1015,9 +1055,10 @@ class Law:
                 return ImpactCheckResult(
                     citation=ref,
                     status=ImpactStatus.ALIGNED,
-                    needs_legal_review=False,
+                    needs_legal_review=text_warning is not None,
                     as_of_date=as_of,
                     current_law_status=law_st,
+                    detail=text_warning or "",
                 )
             if law_st == LawStatus.MODIFIED:
                 return ImpactCheckResult(
@@ -1031,21 +1072,29 @@ class Law:
             return ImpactCheckResult(
                 citation=ref,
                 status=ImpactStatus.ALIGNED,
-                needs_legal_review=False,
+                needs_legal_review=text_warning is not None,
                 as_of_date=as_of,
                 current_law_status=law_st,
+                detail=text_warning or "",
             )
 
         # Article-specific citation
         versions = self._articles.get(ref.article_number)
         if not versions:
+            if self.text_status == TextStatus.MISSING_BODY:
+                missing_detail = (
+                    f"Article {ref.article_number} cannot be verified because {self.id.value} "
+                    "has no recorded body text; verify against the Official Gazette."
+                )
+            else:
+                missing_detail = f"Article {ref.article_number} does not exist on {self.id.value}"
             return ImpactCheckResult(
                 citation=ref,
                 status=ImpactStatus.NOT_FOUND,
                 needs_legal_review=True,
                 as_of_date=as_of,
                 current_law_status=law_st,
-                detail=f"Article {ref.article_number} does not exist on {self.id.value}",
+                detail=missing_detail,
             )
 
         art_v = self.article_as_of(ref.article_number, as_of)
@@ -1102,12 +1151,14 @@ class Law:
                 ),
             )
 
+        text_warning = self._citation_text_warning(ref.article_number)
         return ImpactCheckResult(
             citation=ref,
             status=ImpactStatus.ALIGNED,
-            needs_legal_review=False,
+            needs_legal_review=text_warning is not None,
             as_of_date=as_of,
             current_law_status=law_st,
             current_article_status=art_v.status,
             current_article_version=art_v.version,
+            detail=text_warning or "",
         )

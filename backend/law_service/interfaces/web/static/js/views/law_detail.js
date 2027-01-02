@@ -444,6 +444,12 @@ export async function render(container, params) {
               el("div", { className: "chip-list" }, [
                 impactBadge(res.status),
                 repealBadge(res.repeal_notice),
+                res.needs_legal_review && !res.repeal_notice
+                  ? el("span", {
+                      className: "badge badge-needs_legal_review",
+                      text: t("needs_legal_review"),
+                    })
+                  : null,
                 el("span", {
                   className: "mono",
                   text: `needs_legal_review=${res.needs_legal_review}`,

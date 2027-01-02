@@ -21,7 +21,12 @@ from law_service.distribution.signer import (
     sign_manifest_bytes,
     verify_manifest_signature,
 )
-from law_service.domain import GENESIS_HASH, AuditChainTamperError, verify_event_chain
+from law_service.domain import (
+    GENESIS_HASH,
+    AuditChainTamperError,
+    verify_event_chain,
+    verify_law_content_against_events,
+)
 from law_service.infrastructure.persistence import SqliteUnitOfWork
 
 _REQUIRED_ARTIFACTS = frozenset({LAWS_DB_FILENAME, EMBEDDINGS_FILENAME})
@@ -192,6 +197,14 @@ def _verify_bundle_contents(
                     expected_start_seq=1,
                     expected_start_prev_hash=GENESIS_HASH,
                 )
+                events_by_law: dict[str, list] = {}
+                for ev in events:
+                    events_by_law.setdefault(ev.law_id, []).append(ev)
+                live_hashes = ro_uow.laws.read_verified_article_hashes()
+                for law_id, art_hashes in live_hashes.items():
+                    law_evs = events_by_law.get(law_id)
+                    if law_evs:
+                        verify_law_content_against_events(law_id, art_hashes, law_evs)
     except SnapshotIntegrityError:
         raise
     except AuditChainTamperError as exc:

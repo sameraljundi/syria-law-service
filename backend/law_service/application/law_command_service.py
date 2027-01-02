@@ -1,6 +1,7 @@
 """Write-plane application service for Central Legal Authority lifecycle mutations."""
 from __future__ import annotations
 
+from datetime import date
 from typing import Callable, Optional
 
 from law_service.application.commands import (
@@ -63,19 +64,29 @@ class LawCommandService:
         target_law: Law,
         acting_law_id: str,
         declared_instrument: Optional[InstrumentType],
+        effective_date: date,
         action: str,
     ) -> InstrumentType:
-        """Verify the acting law exists in storage and return its authoritative instrument type."""
+        """Verify the acting law exists, is distinct, is in force on `effective_date`, and return its instrument type."""
         if acting_law_id == target_law.id.value:
-            actual_instrument = target_law.instrument_type
-        else:
-            acting_law = uow.laws.get_by_id(acting_law_id)
-            if acting_law is None:
-                raise LawNotFoundError(
-                    f"Acting law '{acting_law_id}' not found for action '{action}'"
-                )
-            actual_instrument = acting_law.instrument_type
+            raise InvalidStateTransitionError(
+                f"Law '{acting_law_id}' cannot apply action '{action}' to itself"
+            )
 
+        acting_law = uow.laws.get_by_id(acting_law_id)
+        if acting_law is None:
+            raise LawNotFoundError(
+                f"Acting law '{acting_law_id}' not found for action '{action}'"
+            )
+
+        acting_status = acting_law.status_as_of(effective_date)
+        if acting_law.status == LawStatus.DRAFT or not acting_status.is_in_force:
+            raise InvalidStateTransitionError(
+                f"Acting law '{acting_law_id}' is not in force on {effective_date} "
+                f"(status='{acting_status.value}') for action '{action}'"
+            )
+
+        actual_instrument = acting_law.instrument_type
         if declared_instrument is not None and declared_instrument != actual_instrument:
             raise NormHierarchyViolationError(
                 f"Declared acting_instrument '{declared_instrument.value}' does not match "
@@ -95,6 +106,16 @@ class LawCommandService:
             )
 
         cid = CanonicalLawId(command.law_id).value
+        if command.supersedes_law_id:
+            sup_check = CanonicalLawId(command.supersedes_law_id).value
+            if sup_check == cid:
+                raise InvalidStateTransitionError(f"Law '{cid}' cannot supersede itself")
+            if command.initial_status != LawStatus.ACTIVE:
+                raise InvalidStateTransitionError(
+                    "Only an ACTIVE law can supersede an existing law on enactment; "
+                    f"got initial_status='{command.initial_status.value}'"
+                )
+
         art_status = _INITIAL_ARTICLE_STATUS_MAP[command.initial_status]
         if command.effective_to is not None and command.effective_to <= command.effective_from:
             raise InvalidValueObjectError("effective_to must be after effective_from")
@@ -152,16 +173,21 @@ class LawCommandService:
             if command.supersedes_law_id:
                 sup_id = CanonicalLawId(command.supersedes_law_id).value
                 superseded_law = uow.laws.get_by_id(sup_id)
-                if superseded_law is not None:
-                    superseded_law.replace(
-                        superseding_law_id=cid,
-                        superseding_instrument=new_law.instrument_type,
-                        effective_date=command.effective_from,
-                        actor_id=principal.consumer_id,
-                        occurred_at=command.occurred_at,
-                        reason=f"Superseded by {cid}",
+                if superseded_law is None:
+                    raise LawNotFoundError(f"Superseded law '{sup_id}' not found")
+                if not new_law.status_as_of(command.effective_from).is_in_force:
+                    raise InvalidStateTransitionError(
+                        f"Superseding law '{cid}' is not in force on {command.effective_from}"
                     )
-                    uow.laws.save(superseded_law)
+                superseded_law.replace(
+                    superseding_law_id=cid,
+                    superseding_instrument=new_law.instrument_type,
+                    effective_date=command.effective_from,
+                    actor_id=principal.consumer_id,
+                    occurred_at=command.occurred_at,
+                    reason=f"Superseded by {cid}",
+                )
+                uow.laws.save(superseded_law)
 
                 uow.relations.add_relation(
                     LawRelation(
@@ -206,6 +232,7 @@ class LawCommandService:
                 target_law=law,
                 acting_law_id=amending_id,
                 declared_instrument=command.amending_instrument,
+                effective_date=command.effective_date,
                 action="amend_article",
             )
             new_ver = law.amend_article(
@@ -223,17 +250,16 @@ class LawCommandService:
             )
             uow.laws.save(law)
 
-            if amending_id != law.id.value:
-                uow.relations.add_relation(
-                    LawRelation(
-                        source_law_id=amending_id,
-                        target_law_id=law.id.value,
-                        relation_type=RelationType.AMENDS,
-                        effective_date=command.effective_date,
-                        target_articles=(new_ver.article_number,),
-                        note=command.amendment_note or "",
-                    )
+            uow.relations.add_relation(
+                LawRelation(
+                    source_law_id=amending_id,
+                    target_law_id=law.id.value,
+                    relation_type=RelationType.AMENDS,
+                    effective_date=command.effective_date,
+                    target_articles=(new_ver.article_number,),
+                    note=command.amendment_note or "",
                 )
+            )
 
             tip_seq, tip_hash = uow.ledger.get_tip()
             uow.commit()
@@ -269,6 +295,7 @@ class LawCommandService:
                 target_law=law,
                 acting_law_id=repealing_id,
                 declared_instrument=command.repealing_instrument,
+                effective_date=command.effective_date,
                 action="repeal_article",
             )
             cancelled_ver = law.repeal_article(
@@ -282,17 +309,16 @@ class LawCommandService:
             )
             uow.laws.save(law)
 
-            if repealing_id != law.id.value:
-                uow.relations.add_relation(
-                    LawRelation(
-                        source_law_id=repealing_id,
-                        target_law_id=law.id.value,
-                        relation_type=RelationType.AMENDS,
-                        effective_date=command.effective_date,
-                        target_articles=(cancelled_ver.article_number,),
-                        note=command.reason or f"Repealed article {cancelled_ver.article_number}",
-                    )
+            uow.relations.add_relation(
+                LawRelation(
+                    source_law_id=repealing_id,
+                    target_law_id=law.id.value,
+                    relation_type=RelationType.AMENDS,
+                    effective_date=command.effective_date,
+                    target_articles=(cancelled_ver.article_number,),
+                    note=command.reason or f"Repealed article {cancelled_ver.article_number}",
                 )
+            )
 
             tip_seq, tip_hash = uow.ledger.get_tip()
             uow.commit()
@@ -346,15 +372,14 @@ class LawCommandService:
                     reason=command.reason or "Activated",
                 )
             elif command.action == LawAction.SUSPEND:
-                if not acting_id or command.acting_instrument is None:
-                    raise InvalidStateTransitionError(
-                        "SUSPEND requires both `acting_law_id` and `acting_instrument`"
-                    )
+                if not acting_id:
+                    raise InvalidStateTransitionError("SUSPEND requires `acting_law_id`")
                 acting_instrument = self._resolve_acting_instrument(
                     uow,
                     target_law=law,
                     acting_law_id=acting_id,
                     declared_instrument=command.acting_instrument,
+                    effective_date=command.effective_date,
                     action=command.action.value,
                 )
                 law.suspend(
@@ -368,15 +393,14 @@ class LawCommandService:
                 )
                 relation_to_record = RelationType.SUSPENDS
             elif command.action == LawAction.RESUME:
-                if not acting_id or command.acting_instrument is None:
-                    raise InvalidStateTransitionError(
-                        "RESUME requires both `acting_law_id` and `acting_instrument`"
-                    )
+                if not acting_id:
+                    raise InvalidStateTransitionError("RESUME requires `acting_law_id`")
                 acting_instrument = self._resolve_acting_instrument(
                     uow,
                     target_law=law,
                     acting_law_id=acting_id,
                     declared_instrument=command.acting_instrument,
+                    effective_date=command.effective_date,
                     action=command.action.value,
                 )
                 law.resume(
@@ -395,6 +419,7 @@ class LawCommandService:
                         target_law=law,
                         acting_law_id=acting_id,
                         declared_instrument=command.acting_instrument,
+                        effective_date=command.effective_date,
                         action=command.action.value,
                     )
                 law.cancel(
@@ -408,15 +433,14 @@ class LawCommandService:
                 if acting_id:
                     relation_to_record = RelationType.REPEALS
             elif command.action == LawAction.REPLACE:
-                if not acting_id or command.acting_instrument is None:
-                    raise InvalidStateTransitionError(
-                        "REPLACE requires both `acting_law_id` and `acting_instrument`"
-                    )
+                if not acting_id:
+                    raise InvalidStateTransitionError("REPLACE requires `acting_law_id`")
                 acting_instrument = self._resolve_acting_instrument(
                     uow,
                     target_law=law,
                     acting_law_id=acting_id,
                     declared_instrument=command.acting_instrument,
+                    effective_date=command.effective_date,
                     action=command.action.value,
                 )
                 law.replace(
@@ -434,7 +458,7 @@ class LawCommandService:
                 )
 
             uow.laws.save(law)
-            if relation_to_record is not None and acting_id and acting_id != law.id.value:
+            if relation_to_record is not None and acting_id:
                 uow.relations.add_relation(
                     LawRelation(
                         source_law_id=acting_id,

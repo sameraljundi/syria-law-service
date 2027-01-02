@@ -88,6 +88,7 @@ def next_law_status(
     action: LawAction,
     *,
     has_amendments: bool = False,
+    target_law_id: Optional[str] = None,
     target_instrument: Optional[InstrumentType] = None,
     acting_law_id: Optional[str] = None,
     acting_instrument: Optional[InstrumentType] = None,
@@ -100,8 +101,21 @@ def next_law_status(
             f"Illegal Law transition: cannot apply action '{action.value}' from status '{current.value}'"
         )
 
-    # Enacted-law mutations require an authoritative acting instrument and both norm types
-    if require_acting_law is None:
+    is_constitution_mutation = (
+        target_instrument == InstrumentType.CONSTITUTION
+        and action in (
+            LawAction.AMEND,
+            LawAction.REPLACE,
+            LawAction.CANCEL,
+            LawAction.SUSPEND,
+            LawAction.RESUME,
+        )
+    )
+
+    # Enacted-law mutations (and any Constitution cancellation/mutation) require an authoritative acting instrument
+    if is_constitution_mutation:
+        requires_acting = True
+    elif require_acting_law is None:
         requires_acting = action in _ACTIONS_REQUIRING_ACTING_LAW or (
             action in (LawAction.CANCEL, LawAction.SUSPEND, LawAction.RESUME)
             and current != LawStatus.SCHEDULED
@@ -109,12 +123,18 @@ def next_law_status(
     else:
         requires_acting = require_acting_law
 
+    if acting_law_id is not None:
+        norm_acting = CanonicalLawId(acting_law_id).value
+        if target_law_id is not None and norm_acting == CanonicalLawId(target_law_id).value:
+            raise InvalidStateTransitionError(
+                f"Law '{norm_acting}' cannot apply action '{action.value}' to itself"
+            )
+
     if requires_acting:
         if not acting_law_id:
             raise InvalidStateTransitionError(
                 f"Law action '{action.value}' from '{current.value}' requires an acting_law_id"
             )
-        CanonicalLawId(acting_law_id)  # validate format
         if acting_instrument is None:
             raise InvalidStateTransitionError(
                 f"Law action '{action.value}' from '{current.value}' requires an acting_instrument"

@@ -219,6 +219,17 @@ class LawRepositoryPort(ABC):
     def save(self, law: Law) -> None:
         """Insert or update a `Law` aggregate and all its `ArticleVersion`s and aliases."""
 
+    @abstractmethod
+    def read_verified_article_hashes(
+        self,
+        law_id: Optional[str] = None,
+    ) -> dict[str, dict[tuple[str, int], str]]:
+        """Read live article rows from storage, verify each stored hash against its text, and return digests.
+
+        Raises `AuditChainTamperError` immediately if any row's stored `content_hash`
+        does not match the SHA-256 digest recomputed from `text_ar` / `text_en`.
+        """
+
 
 class RelationRepositoryPort(ABC):
     """Persistence port for directed legislative relationships (`LawRelation`)."""
